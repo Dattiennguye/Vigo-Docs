@@ -1,5 +1,9 @@
 package com.vigo.docs.navigation
 
+import com.vigo.docs.feature.translate.TranslateDocScreen
+import com.vigo.docs.feature.translate.TranslateJobScreen
+import com.vigo.docs.feature.translate.TranslateModelsScreen
+import com.vigo.docs.feature.translate.TranslateScreen
 import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
@@ -23,6 +27,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.outlined.EditNote
 import androidx.compose.material.icons.outlined.SwapHoriz
+import androidx.compose.material.icons.outlined.Translate
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Settings
@@ -107,6 +112,13 @@ private object Routes {
     fun convert(doc: Long? = null) = "convert?doc=${doc ?: ""}"
     fun convertSetup(type: String, doc: Long?) = "convert/setup/$type?doc=${doc ?: ""}"
     fun convertJob(job: String) = "convert/job/$job"
+    const val TRANSLATE = "translate?ocr={ocr}"
+    const val TRANSLATE_DOC = "translate/doc?doc={doc}&ocr={ocr}"
+    const val TRANSLATE_JOB = "translate/job/{job}"
+    const val TRANSLATE_MODELS = "translate/models"
+    fun translate() = "translate?ocr="
+    fun translateDoc(doc: Long? = null, ocr: Long? = null) = "translate/doc?doc=${doc ?: ""}&ocr=${ocr ?: ""}"
+    fun translateJob(job: String) = "translate/job/$job"
     const val OFFICE = "office/{id}"
     fun office(id: Long) = "office/$id"
 }
@@ -236,6 +248,7 @@ fun VigoNavHost(showOnboarding: Boolean, openRequests: Flow<OpenRequest>, import
                         onOcrResults = { nav.navigate(Routes.OCR_LIST) },
                         onPdfTools = { nav.navigate(Routes.PDF_PICK) },
                         onConvert = { nav.navigate(Routes.convert()) },
+                        onTranslate = { nav.navigate(Routes.translate()) },
                         pdfToolsReady = true,
                         convertReady = true,
                     )
@@ -271,6 +284,9 @@ fun VigoNavHost(showOnboarding: Boolean, openRequests: Flow<OpenRequest>, import
                         androidx.compose.material3.IconButton(onClick = { nav.navigate(Routes.pdfStudio(doc.id)) }) {
                             androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Outlined.EditNote, stringResource(R.string.tool_edit_pdf))
                         }
+                        androidx.compose.material3.IconButton(onClick = { nav.navigate(Routes.translateDoc(doc.id)) }) {
+                            androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Outlined.Translate, stringResource(R.string.tool_translate))
+                        }
                         androidx.compose.material3.IconButton(onClick = { nav.navigate(Routes.convert(doc.id)) }) {
                             androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Outlined.SwapHoriz, stringResource(R.string.tool_convert))
                         }
@@ -300,6 +316,7 @@ fun VigoNavHost(showOnboarding: Boolean, openRequests: Flow<OpenRequest>, import
                 OcrStudioScreen(
                     onBack = { nav.popBackStack() },
                     onOpenDocument = { nav.navigate(Routes.viewer(it)) },
+                    onTranslate = { nav.navigate(Routes.translateDoc(ocr = it)) },
                 )
             }
             composable(Routes.OCR_LIST) {
@@ -339,8 +356,32 @@ fun VigoNavHost(showOnboarding: Boolean, openRequests: Flow<OpenRequest>, import
                 ConvertJobScreen(onBack = { nav.popBackStack() }, onOpenDocument = { nav.navigate(Routes.viewer(it)) })
             }
             composable(Routes.OFFICE, arguments = listOf(navArgument("id") { type = NavType.LongType })) {
-                OfficeScreen(onBack = { nav.popBackStack() }, onOpenDocument = { id -> nav.navigate(Routes.viewer(id)) })
+                OfficeScreen(onBack = { nav.popBackStack() }, onOpenDocument = { id -> nav.navigate(Routes.viewer(id)) }, onTranslate = { nav.navigate(Routes.translateDoc(it)) })
             }
+            composable(Routes.TRANSLATE, arguments = listOf(navArgument("ocr") { type = NavType.StringType; nullable = true; defaultValue = null })) {
+                TranslateScreen(
+                    onBack = { nav.popBackStack() },
+                    onTranslateDocument = { nav.navigate(Routes.translateDoc()) },
+                    onManageModels = { nav.navigate(Routes.TRANSLATE_MODELS) },
+                )
+            }
+            composable(
+                Routes.TRANSLATE_DOC,
+                arguments = listOf(
+                    navArgument("doc") { type = NavType.StringType; nullable = true; defaultValue = null },
+                    navArgument("ocr") { type = NavType.StringType; nullable = true; defaultValue = null },
+                ),
+            ) {
+                TranslateDocScreen(onBack = { nav.popBackStack() }, onJob = { job -> nav.navigate(Routes.translateJob(job)) })
+            }
+            composable(Routes.TRANSLATE_JOB, arguments = listOf(navArgument("job") { type = NavType.StringType })) {
+                TranslateJobScreen(
+                    onBack = { nav.popBackStack() },
+                    onOpenDocument = { id -> nav.navigate(Routes.viewer(id)) { popUpTo(Routes.TRANSLATE_JOB) { inclusive = true } } },
+                    onRetry = { nav.popBackStack() },
+                )
+            }
+            composable(Routes.TRANSLATE_MODELS) { TranslateModelsScreen(onBack = { nav.popBackStack() }) }
             composable(Routes.LICENSES) { LicensesScreen(onBack = { nav.popBackStack() }) }
             composable(Routes.PRIVACY) { PrivacyScreen(onBack = { nav.popBackStack() }) }
         }

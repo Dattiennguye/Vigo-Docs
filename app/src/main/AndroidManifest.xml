@@ -1,8 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- P0 không xin quyền INTERNET và không xin quyền đọc toàn bộ bộ nhớ.
+    <!-- Không xin quyền đọc toàn bộ bộ nhớ.
          Tệp được truy cập qua Storage Access Framework, đúng theo quyền người dùng cấp. -->
+
+    <!-- Chỉ dùng để tải gói ngôn ngữ dịch (ML Kit). Tài liệu KHÔNG bao giờ được tải lên. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
     <application
         android:name=".VigoDocsApp"

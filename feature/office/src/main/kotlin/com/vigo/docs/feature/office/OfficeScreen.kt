@@ -14,6 +14,7 @@ import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.Redo
 import androidx.compose.material.icons.automirrored.outlined.Undo
 import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.Translate
 import androidx.compose.material.icons.outlined.EditOff
 import androidx.compose.material.icons.outlined.IosShare
 import androidx.compose.material.icons.outlined.OpenInNew
@@ -55,7 +56,7 @@ import com.vigo.docs.core.designsystem.ScanningPaper
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun OfficeScreen(onBack: () -> Unit, onOpenDocument: (Long) -> Unit, viewModel: OfficeViewModel = hiltViewModel()) {
+fun OfficeScreen(onBack: () -> Unit, onOpenDocument: (Long) -> Unit, onTranslate: (Long) -> Unit = {}, viewModel: OfficeViewModel = hiltViewModel()) {
     val ui by viewModel.ui.collectAsStateWithLifecycle()
     val context = LocalContext.current
     var showSave by rememberSaveable { mutableStateOf(false) }
@@ -93,6 +94,7 @@ fun OfficeScreen(onBack: () -> Unit, onOpenDocument: (Long) -> Unit, viewModel: 
                         IconButton(onClick = viewModel::undo, enabled = ui.canUndo) { Icon(Icons.AutoMirrored.Outlined.Undo, stringResource(R.string.action_undo)) }
                         IconButton(onClick = viewModel::redo, enabled = ui.canRedo) { Icon(Icons.AutoMirrored.Outlined.Redo, stringResource(R.string.action_redo)) }
                     }
+                    ui.doc?.let { d -> if (!ui.editing) IconButton(onClick = { onTranslate(d.id) }) { Icon(Icons.Outlined.Translate, stringResource(R.string.tool_translate)) } }
                     when (content) {
                         is OfficeContent.Slides -> IconButton(onClick = { slideshow = true }) { Icon(Icons.Outlined.Slideshow, stringResource(R.string.office_present)) }
                         null -> Unit

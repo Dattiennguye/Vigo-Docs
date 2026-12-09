@@ -75,6 +75,8 @@ dependencies {
     implementation(project(":feature:pdf"))
     implementation(project(":feature:convert"))
     implementation(project(":feature:office"))
+    implementation(project(":feature:translate"))
+    implementation(project(":services:translate"))
     implementation(project(":services:ocr"))
     implementation(project(":services:conversion"))
 

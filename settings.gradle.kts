@@ -25,6 +25,8 @@ include(
     ":services:pdf",
     ":services:ocr",
     ":services:conversion",
+    ":services:translate",
+    ":feature:translate",
     ":feature:ocr",
     ":feature:pdf",
     ":feature:convert",

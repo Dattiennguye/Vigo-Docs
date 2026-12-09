@@ -64,6 +64,7 @@ class OcrStudioViewModel @Inject constructor(
 ) : ViewModel() {
 
     private val id: Long = savedState.get<Long>("id") ?: 0L
+    val documentId: Long get() = id
     private val undo = UndoStack<OcrDocument>(60)
     private var saveJob: Job? = null
 

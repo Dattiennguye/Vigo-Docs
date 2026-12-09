@@ -32,7 +32,7 @@ data class LibraryQuery(
     val sort: SortOrder = SortOrder.RECENT_OPENED,
 )
 
-enum class HistoryAction { IMPORT, OPEN, RENAME, FAVORITE, UNFAVORITE, TRASH, RESTORE, REMOVE, SCAN, OCR, EXPORT, CONVERT, PDF_EDIT }
+enum class HistoryAction { IMPORT, OPEN, RENAME, FAVORITE, UNFAVORITE, TRASH, RESTORE, REMOVE, SCAN, OCR, EXPORT, CONVERT, PDF_EDIT, TRANSLATE }
 
 data class HistoryEntry(
     val id: Long,

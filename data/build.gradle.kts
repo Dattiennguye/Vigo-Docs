@@ -15,6 +15,7 @@ dependencies {
     implementation(project(":services:pdf"))
     implementation(project(":services:ocr"))
     implementation(project(":services:conversion"))
+    implementation(project(":services:translate"))
     implementation(libs.androidx.core.ktx)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.androidx.room.runtime)

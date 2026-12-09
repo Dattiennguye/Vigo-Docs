@@ -44,6 +44,7 @@ import androidx.compose.material.icons.outlined.FolderOpen
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.SwapHoriz
 import androidx.compose.material.icons.outlined.TextSnippet
+import androidx.compose.material.icons.outlined.Translate
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -98,6 +99,7 @@ fun HomeScreen(
     onPdfTools: () -> Unit = {},
     onConvert: () -> Unit = {},
     onAi: () -> Unit = {},
+    onTranslate: () -> Unit = {},
     pdfToolsReady: Boolean = false,
     convertReady: Boolean = false,
     aiReady: Boolean = false,
@@ -129,6 +131,7 @@ fun HomeScreen(
         Tool(Icons.Outlined.TextSnippet, R.string.tool_ocr, true, Color(0xFF7A4CE0), onOcrImages),
         Tool(Icons.Outlined.EditNote, R.string.tool_edit_pdf, pdfToolsReady, Color(0xFFE5484D), onPdfTools),
         Tool(Icons.Outlined.SwapHoriz, R.string.tool_convert, convertReady, Color(0xFFF2771A), onConvert),
+        Tool(Icons.Outlined.Translate, R.string.tool_translate, true, Color(0xFF0B8BD9), onTranslate),
         Tool(Icons.Outlined.AutoAwesome, R.string.tool_ai, aiReady, Color(0xFF2F6FED), onAi),
     )
 
@@ -170,15 +173,16 @@ fun HomeScreen(
                         TextButton(onClick = onOcrResults) { Text(stringResource(R.string.home_ocr_results)) }
                     }
                     Spacer(Modifier.height(12.dp))
-                    tools.chunked(3).forEachIndexed { r, row ->
+                    tools.chunked(4).forEachIndexed { r, row ->
                         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(bottom = 12.dp)) {
                             row.forEachIndexed { c, t ->
                                 ToolTile(
                                     tool = t,
-                                    modifier = Modifier.weight(1f).staggeredEnter(3 + r * 3 + c, intro),
+                                    modifier = Modifier.weight(1f).staggeredEnter(3 + r * 4 + c, intro),
                                     onClick = { if (t.ready) t.action?.invoke() else comingSoon = t.title },
                                 )
                             }
+                            repeat(4 - row.size) { Spacer(Modifier.weight(1f)) }
                         }
                     }
                 }

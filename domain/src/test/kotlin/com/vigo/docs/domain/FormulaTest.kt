@@ -25,3 +25,18 @@ class FormulaTest {
     @Test fun decimal() = assertEquals("0.5", Formula.display("=1/2", cell))
     @Test fun cycle() = assertEquals("#CYCLE", Formula.display("=A1", { _, _ -> "=A1" }))
 }
+
+class TextChunkerTest {
+    @Test fun short() = assertEquals(listOf("Xin chào."), com.vigo.docs.domain.translate.TextChunker.chunks("Xin chào."))
+    @Test fun splitsAtSentence() {
+        val s = "Câu một rất dài. ".repeat(100)
+        val parts = com.vigo.docs.domain.translate.TextChunker.chunks(s, 200)
+        org.junit.Assert.assertTrue(parts.all { it.length <= 200 })
+        assertEquals(s, parts.joinToString(""))
+        org.junit.Assert.assertTrue(parts.first().endsWith(". "))
+    }
+    @Test fun noSpaces() {
+        val s = "字".repeat(500)
+        assertEquals(s, com.vigo.docs.domain.translate.TextChunker.chunks(s, 100).joinToString(""))
+    }
+}

@@ -65,6 +65,7 @@ import androidx.compose.material.icons.outlined.Title
 import androidx.compose.material.icons.outlined.Notes
 import androidx.compose.material.icons.outlined.Compare
 import androidx.compose.material.icons.outlined.Spellcheck
+import androidx.compose.material.icons.outlined.Translate
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material3.AlertDialog
@@ -158,8 +159,10 @@ internal fun BlockType.label() = when (this) {
 fun OcrStudioScreen(
     onBack: () -> Unit,
     onOpenDocument: (Long) -> Unit,
+    onTranslate: (Long) -> Unit = {},
     viewModel: OcrStudioViewModel = hiltViewModel(),
 ) {
+    val translateScope = androidx.compose.runtime.rememberCoroutineScope()
     val ui by viewModel.ui.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val doc = ui.doc
@@ -229,6 +232,7 @@ fun OcrStudioScreen(
                             DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                                 MenuItem(Icons.Outlined.FindReplace, R.string.ocr_find_replace) { menu = false; showReplace = true }
                                 MenuItem(Icons.Outlined.ContentCopy, R.string.ocr_copy_all) { menu = false; copy(context, doc.plainText()) }
+                                MenuItem(Icons.Outlined.Translate, R.string.tr_translate_result) { menu = false; translateScope.launch { viewModel.flushSave(); onTranslate(viewModel.documentId) } }
                                 MenuItem(Icons.Outlined.Spellcheck, if (ui.showLowConfidence) R.string.ocr_hide_low else R.string.ocr_show_low) { menu = false; viewModel.toggleLowConfidence() }
                                 MenuItem(Icons.Outlined.Compare, if (ui.compare) R.string.ocr_compare_off else R.string.ocr_compare_on) { menu = false; viewModel.toggleCompare() }
                                 HorizontalDivider()

@@ -232,6 +232,7 @@ private fun HistoryAction.label() = when (this) {
     HistoryAction.EXPORT -> R.string.hist_export
     HistoryAction.CONVERT -> R.string.hist_convert
     HistoryAction.PDF_EDIT -> R.string.hist_pdf_edit
+    HistoryAction.TRANSLATE -> R.string.hist_translate
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -292,6 +293,8 @@ private val licenses = listOf(
     License("Android PdfRenderer (PDFium)", "BSD-3-Clause (một phần Android)", "Hiển thị trang PDF"),
     License("Google ML Kit Text Recognition v2", "Điều khoản ML Kit của Google (miễn phí)", "Nhận dạng chữ trên thiết bị"),
     License("Google ML Kit Document Scanner", "Điều khoản ML Kit của Google (miễn phí)", "Quét tài liệu bằng camera"),
+    License("Google ML Kit Translation", "Điều khoản ML Kit của Google (miễn phí)", "Dịch văn bản trên thiết bị, ~59 ngôn ngữ"),
+    License("Google ML Kit Language Identification", "Điều khoản ML Kit của Google (miễn phí)", "Tự nhận diện ngôn ngữ"),
     License("DejaVu Sans", "Bitstream Vera / DejaVu License (tự do)", "Font nhúng cho lớp chữ PDF tiếng Việt"),
 )
 
