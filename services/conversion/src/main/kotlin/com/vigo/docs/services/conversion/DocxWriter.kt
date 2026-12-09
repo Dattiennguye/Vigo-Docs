@@ -32,7 +32,8 @@ object DocxWriter {
             if (pi > 0 && preserveLayout) body.append("""<w:p><w:r><w:br w:type="page"/></w:r></w:p>""")
             for (b in page.blocks) {
                 if (b.type == BlockType.PAGE_NUMBER) continue
-                if (b.type == BlockType.TABLE && b.table != null) body.append(table(b.table)).append("<w:p/>")
+                val t = b.table
+                if (b.type == BlockType.TABLE && t != null) body.append(table(t)).append("<w:p/>")
                 else body.append(paragraph(b, preserveLayout))
             }
         }
