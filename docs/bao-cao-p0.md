@@ -80,3 +80,27 @@ gradle :app:assembleDebug    # APK: app/build/outputs/apk/debug/
 ## 7. Bước tiếp theo (P1 — OCR Studio)
 
 Sau khi P0 được kiểm thử và duyệt: tích hợp ML Kit Document Scanner, OCR tiếng Việt/Anh (ML Kit + Tesseract), OCR PDF scan, giao diện chia đôi ảnh ↔ văn bản, sửa trực tiếp, xuất TXT/DOCX/PDF có lớp chữ, và bộ benchmark tỉ lệ lỗi tiếng Việt.
+
+---
+
+## Cập nhật P0.1 — Icon & hiệu ứng (09/12/2026)
+
+**Icon:** icon mới (tờ giấy trên nền gradient xanh VIGO) dạng adaptive icon — không bị cắt khi launcher bo tròn/bo vuông; có bản đơn sắc cho "themed icons" Android 13+; ảnh 512 px cho Google Play ở `app/src/main/ic_launcher-playstore.png`. Logo cũng hiện trong Trang chủ và Onboarding.
+
+**Hiệu ứng:**
+
+| Vị trí | Hiệu ứng |
+|---|---|
+| Mở app | Splash nền xanh đậm, icon phóng nhẹ rồi tan vào giao diện; Trang chủ hiện lần lượt (logo → tìm kiếm → 6 nút → danh sách) — chỉ lần đầu mỗi phiên |
+| Nút bấm | Thu nhỏ & nảy lại khi nhấn (ô công cụ, dòng tài liệu, nút chính, nút nổi) + gợn sóng Material |
+| Chuyển màn hình | Giữa các tab: mờ chéo · mở màn hình con: trượt nhẹ · mở tài liệu: phóng từ 94% · thanh điều hướng dưới trượt ẩn/hiện |
+| Quét văn bản | Vệt quét sáng chạy dọc trang giấy + khung 4 góc: khi đang phân tích tệp mới nhập, khi mở tài liệu, khi trang PDF đang render, ở Onboarding. Thành phần này sẽ dùng lại cho máy quét / OCR ở P1 |
+| Danh sách | Thêm / xóa / sắp xếp tài liệu có hiệu ứng mờ + dịch chỗ; dấu chọn nảy ra; nền dòng chuyển màu khi chọn |
+| Trình đọc PDF | Trang mới render mờ dần vào, không nháy khi nâng độ nét |
+| Onboarding | Trang chuyển có mờ + thu nhẹ theo ngón tay, chấm chỉ trang co giãn |
+
+**Mượt trên máy yếu → mạnh:**
+- Mọi hiệu ứng chỉ thay đổi lớp vẽ (scale / alpha / vị trí), không tính lại bố cục; hiệu ứng quét chỉ vẽ lại, không dựng lại giao diện.
+- **Tự giảm hiệu ứng** khi máy RAM thấp (Android Go / heap ≤ 128 MB) hoặc người dùng tắt hoạt ảnh trong Android. Có tùy chọn trong *Cài đặt → Hiệu ứng chuyển động*: Tự động / Đầy đủ / Giảm.
+- Máy yếu: trang PDF render tối đa 1600 px và cache nhỏ hơn.
+- **Bản release tối ưu R8** (8,6 MB, so với 28 MB bản debug) + **baseline profile** Compose qua ProfileInstaller → mở app và cuộn nhanh hơn rõ rệt. Dùng bản `-release.apk` để trải nghiệm.

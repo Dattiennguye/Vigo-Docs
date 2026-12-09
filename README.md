@@ -6,7 +6,7 @@
 
 🟢 **P0 đã build xong — đang chờ kiểm thử trên máy thật.** Xem [`docs/bao-cao-p0.md`](docs/bao-cao-p0.md).
 
-📦 APK mới nhất: [Releases → latest-debug](https://github.com/Dattiennguye/Vigo-Docs/releases/tag/latest-debug)
+📦 APK mới nhất: [Releases → latest-debug](https://github.com/Dattiennguye/Vigo-Docs/releases/tag/latest-debug) — dùng tệp **`-release.apk`** (bản tối ưu, mượt nhất)
 
 | Tài liệu | Nội dung |
 |---|---|
