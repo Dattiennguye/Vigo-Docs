@@ -9,7 +9,7 @@ import kotlin.math.roundToInt
  * Xoá chữ khỏi ảnh mà không để lại "ô màu phẳng":
  *  1. Tìm đúng các nét chữ (điểm ảnh gần màu mực hơn màu nền), nới rộng vài px để ăn hết viền khử răng cưa.
  *  2. Lấp vùng nét chữ bằng nội suy kim tự tháp (push–pull) từ nền xung quanh → chuyển màu/độ sáng liền mạch.
- *  3. Cấy lại vân giấy/hoa văn: lấy phần chi tiết (ảnh − ảnh mờ) ở vị trí đối xứng gương ngay ngoài nét chữ.
+ *  3. Thêm hạt giấy nhẹ theo mức nhiễu đo được ở nền xung quanh (không sao chép, không lật ảnh).
  * Điểm ảnh không thuộc nét chữ được giữ nguyên → hoa văn nền quanh chữ còn nguyên vẹn.
  * Chạy thuần Kotlin trên mảng ARGB, không cần thư viện ngoài.
  */
@@ -58,35 +58,12 @@ object Inpaint {
         for (i in 0 until n) if (!mask[i]) { val p = src[i]; r[i] = ((p shr 16) and 0xFF).toFloat(); g[i] = ((p shr 8) and 0xFF).toFloat(); b[i] = (p and 0xFF).toFloat(); wt[i] = 1f }
         pushPull(r, g, b, wt, w, h)
 
-        // ---- 3) vân nền: chi tiết tần số cao ở vị trí đối xứng gương ----
-        val blur = boxBlur(src, mask, w, h, 3)
-        for (x in 0 until w) {
-            var y = 0
-            while (y < h) {
-                if (!mask[y * w + x]) { y++; continue }
-                val top = y
-                while (y < h && mask[y * w + x]) y++
-                val bottom = y // loại trừ
-                for (yy in top until bottom) {
-                    val up = top - 1 - (yy - top)
-                    val down = bottom + (bottom - 1 - yy)
-                    val sy = when {
-                        (yy - top) <= (bottom - 1 - yy) && up >= 0 && !mask[up * w + x] -> up
-                        down < h && !mask[down * w + x] -> down
-                        up >= 0 && !mask[up * w + x] -> up
-                        else -> -1
-                    }
-                    val i = yy * w + x
-                    var dr = 0f; var dg = 0f; var db = 0f
-                    if (sy >= 0) {
-                        val s = src[sy * w + x]; val bs = blur[sy * w + x]
-                        dr = ((s shr 16) and 0xFF) - ((bs shr 16) and 0xFF).toFloat()
-                        dg = ((s shr 8) and 0xFF) - ((bs shr 8) and 0xFF).toFloat()
-                        db = (s and 0xFF) - (bs and 0xFF).toFloat()
-                    }
-                    src[i] = (0xFF shl 24) or (clamp(r[i] + dr) shl 16) or (clamp(g[i] + dg) shl 8) or clamp(b[i] + db)
-                }
-            }
+        // ---- 3) hạt giấy nhẹ: nhiễu ngẫu nhiên (cố định theo vị trí) đúng mức nhiễu đo ở nền quanh chữ ----
+        val grain = noiseLevel(src, mask, w, h).coerceAtMost(6f)
+        for (i in 0 until n) {
+            if (!mask[i]) continue
+            val nz = if (grain > 0.5f) (hash(i) - 0.5f) * 2f * grain else 0f
+            src[i] = (0xFF shl 24) or (clamp(r[i] + nz) shl 16) or (clamp(g[i] + nz) shl 8) or clamp(b[i] + nz)
         }
         for (y in 0 until h) System.arraycopy(src, y * w, pixels, (y0 + y) * width + x0, w)
     }
@@ -129,19 +106,22 @@ object Inpaint {
         }
     }
 
-    /** Làm mờ hộp chỉ trên điểm không thuộc mặt nạ (để tính vân nền). */
-    private fun boxBlur(src: IntArray, mask: BooleanArray, w: Int, h: Int, rad: Int): IntArray {
-        val out = IntArray(w * h)
-        for (y in 0 until h) for (x in 0 until w) {
-            var sr = 0; var sg = 0; var sb = 0; var c = 0
-            for (yy in max(0, y - rad)..min(h - 1, y + rad)) for (xx in max(0, x - rad)..min(w - 1, x + rad)) {
-                val i = yy * w + xx
-                if (mask[i]) continue
-                val p = src[i]; sr += (p shr 16) and 0xFF; sg += (p shr 8) and 0xFF; sb += p and 0xFF; c++
-            }
-            out[y * w + x] = if (c == 0) src[y * w + x] else (0xFF shl 24) or ((sr / c) shl 16) or ((sg / c) shl 8) or (sb / c)
+    /** Độ lệch trung bình giữa điểm nền liền kề (đo độ "hạt" của giấy). */
+    private fun noiseLevel(src: IntArray, mask: BooleanArray, w: Int, h: Int): Float {
+        var sum = 0f; var c = 0
+        for (y in 0 until h) for (x in 0 until w - 1) {
+            val i = y * w + x
+            if (mask[i] || mask[i + 1]) continue
+            val d = abs(luma(src[i]) - luma(src[i + 1]))
+            if (d < 20f) { sum += d; c++ } // bỏ qua cạnh hoa văn rõ
         }
-        return out
+        return if (c == 0) 0f else sum / c * 0.6f
+    }
+
+    private fun hash(i: Int): Float {
+        var x = i * 0x27d4eb2d
+        x = x xor (x ushr 15); x *= 0x2c1b3c6d; x = x xor (x ushr 12)
+        return (x and 0xFFFF) / 65535f
     }
 
     private fun dilate(mask: BooleanArray, w: Int, h: Int, rad: Int) {
