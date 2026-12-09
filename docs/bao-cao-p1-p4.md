@@ -63,3 +63,19 @@ Luôn lưu thành **tệp mới** ("Đã chỉnh sửa"); hỏi trước khi tho
 5. **Chuyển đổi**: PDF → Word (PDF có chữ và PDF scan), Ảnh → PDF (5 ảnh), Word → PDF (tệp có bảng & ảnh), Excel → PDF, PowerPoint → PDF.
 6. **Office**: mở DOCX → Sửa → đổi tiêu đề, chèn bảng → Lưu DOCX; mở XLSX → nhập `=SUM(B2:B10)` → biểu đồ → Lưu XLSX; mở PPTX → Trình chiếu.
 7. **Máy yếu**: lặp lại bước 1 và 4 với PDF 50+ trang, quan sát giật / thoát app.
+
+## Bổ sung: Dịch thuật (bản build #16)
+
+**Công nghệ:** Google ML Kit Translation 17.0.3 + Language ID 17.0.6 – miễn phí, chạy trên máy, ~59 ngôn ngữ. Mỗi gói ~30 MB tải một lần (tiếng Anh có sẵn), sau đó dịch ngoại tuyến. Tài liệu không bao giờ được tải lên; quyền INTERNET chỉ để tải gói.
+
+**Đã làm**
+- Dịch nhanh: tự nhận diện ngôn ngữ, đảo chiều, dịch trực tiếp khi gõ (trễ 0,5 s), dán, chụp ảnh / chọn ảnh → OCR → dịch, sao chép / chia sẻ.
+- Dịch tài liệu chạy nền: PDF (lớp chữ, trang scan thì OCR, chọn khoảng trang), DOCX, XLSX/CSV (bỏ qua số và công thức), PPTX (→ PDF), TXT/HTML, ảnh, kết quả OCR. Xuất DOCX / PDF / TXT / XLSX, tuỳ chọn song ngữ. Bản dịch là tệp mới.
+- Quản lý gói ngôn ngữ: tải (tuỳ chọn chỉ Wi‑Fi), xoá, tìm kiếm.
+- Lối vào: ô "Dịch" ở Trang chủ, nút dịch trong Trình xem và Office, menu "Dịch kết quả" trong OCR Studio.
+
+**Giới hạn**
+- Chất lượng dịch máy trên thiết bị thấp hơn dịch AI đám mây, nhất là văn bản chuyên ngành.
+- Bố cục giữ ở mức tiêu đề/đoạn/bảng/hình, không giữ vị trí chính xác của PDF.
+- Nhận diện chữ trong ảnh khi dịch dùng bộ Latin (tiếng Việt, Anh, Pháp…); ảnh chữ Trung/Nhật/Hàn hãy OCR trước bằng OCR Studio rồi "Dịch kết quả".
+- APK arm64 tăng từ 22 MB lên 39 MB do thư viện dịch gốc của ML Kit.
