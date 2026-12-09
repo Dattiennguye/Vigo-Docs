@@ -3,14 +3,11 @@ package com.vigo.docs.core.designsystem
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.material3.ripple
@@ -150,15 +147,15 @@ fun DocumentRow(
         Row(Modifier.padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             Box {
                 DocumentThumb(doc, size = 44.dp)
-                AnimatedVisibility(
-                    visible = selected,
-                    enter = scaleIn(spring(dampingRatio = 0.5f)) + fadeIn(),
-                    exit = scaleOut() + fadeOut(),
-                    modifier = Modifier.align(Alignment.TopEnd),
-                ) {
+                val checkScale by animateFloatAsState(if (selected) 1f else 0f, spring(dampingRatio = 0.5f), label = "check")
+                if (checkScale > 0.01f) {
                     Icon(
                         Icons.Filled.CheckCircle, null, tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(18.dp).background(MaterialTheme.colorScheme.surface, CircleShape),
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .graphicsLayer { scaleX = checkScale; scaleY = checkScale }
+                            .size(18.dp)
+                            .background(MaterialTheme.colorScheme.surface, CircleShape),
                     )
                 }
             }
