@@ -80,9 +80,15 @@ class MlKitTranslationEngine @Inject constructor() : TranslationEngine {
         if (from == to || text.isBlank()) return text
         val t = translator(from, to)
         // dịch theo từng dòng để giữ cấu trúc; dòng dài chia nhỏ theo câu
-        return text.split('\n').joinToString("\n") { line ->
-            if (line.isBlank()) line
-            else TextChunker.chunks(line).joinToString(" ") { chunk -> t.translate(chunk).await().trim() }
+        val out = StringBuilder()
+        text.split('\n').forEachIndexed { i, line ->
+            if (i > 0) out.append('\n')
+            if (line.isBlank()) { out.append(line); return@forEachIndexed }
+            TextChunker.chunks(line).forEachIndexed { k, chunk ->
+                if (k > 0) out.append(' ')
+                out.append(t.translate(chunk).await().trim())
+            }
         }
+        return out.toString()
     }
 }

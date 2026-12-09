@@ -161,7 +161,7 @@ class TranslateJobsImpl @Inject constructor(
         }
 
         val translated: Content = when (content) {
-            is Content.Doc -> Content.Doc(translateDoc(content.doc, r.bilingual, ::tr))
+            is Content.Doc -> Content.Doc(translateDoc(content.doc, r.bilingual) { tr(it) })
             is Content.Book -> Content.Book(Workbook(content.wb.sheets.map { s ->
                 Sheet(s.name, s.rows.map { row -> row.map { v -> if (v.isBlank() || Formula.isFormula(v) || isNonText(v)) v else tr(v).let { t -> if (r.bilingual) "$v\n$t" else t } } })
             }))
