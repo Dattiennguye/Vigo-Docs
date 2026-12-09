@@ -446,12 +446,11 @@ private fun ImagePane(page: OcrPage, ui: StudioUi, modifier: Modifier, onTapBloc
     }
 }
 
-/** Màu nền/mực lấy mẫu từ ảnh trang cho các khối đã sửa và vùng đã xoá. */
-private class RetouchPreview(val colors: Map<String, Retouch.Colors>, val erased: List<Pair<OcrBox, Int>>)
+/** Kế hoạch sửa ảnh + màu lấy mẫu từ ảnh trang. */
+private class RetouchPreview(val plan: Retouch.PagePlan, val cover: List<Pair<OcrBox, Int>>, val ink: List<Int>)
 
 @Composable
 private fun rememberRetouchPreview(page: OcrPage): RetouchPreview? {
-    val keys = page.blocks.filter { Retouch.needsRedraw(it) }.map { it.id } to page.erased
     val bmp by produceState<android.graphics.Bitmap?>(null, page.imagePath) {
         value = withContext(Dispatchers.IO) {
             runCatching {
@@ -464,42 +463,42 @@ private fun rememberRetouchPreview(page: OcrPage): RetouchPreview? {
         }
     }
     val b = bmp ?: return null
-    return remember(b, keys, page.blocks.size) {
+    val plan = remember(page) { Retouch.plan(page) }
+    if (plan.isEmpty) return null
+    // màu chỉ phụ thuộc vị trí → không lấy mẫu lại mỗi lần gõ phím
+    val coverKeys = plan.cover
+    val sampleKeys = plan.draws.map { it.sampleBox }
+    val colors = remember(b, coverKeys, sampleKeys) {
         val sx = b.width.toFloat() / page.width.coerceAtLeast(1)
         val sy = b.height.toFloat() / page.height.coerceAtLeast(1)
         val px = { x: Int, y: Int -> b.getPixel((x * sx).toInt().coerceIn(0, b.width - 1), (y * sy).toInt().coerceIn(0, b.height - 1)) }
-        RetouchPreview(
-            page.blocks.filter { Retouch.needsRedraw(it) }.associate { it.id to Retouch.sampleColors(page.width, page.height, it.box, px) },
-            page.erased.map { it to Retouch.sampleColors(page.width, page.height, it, px).background },
-        )
+        coverKeys.map { it to Retouch.sampleColors(page.width, page.height, it, px).background } to
+            sampleKeys.map { Retouch.sampleColors(page.width, page.height, it, px).ink }
     }
+    return RetouchPreview(plan, colors.first, colors.second)
 }
 
 private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawRetouch(p: RetouchPreview, page: OcrPage, k: Float, dx: Float, dy: Float) {
-    fun cover(box: OcrBox, argb: Int) {
+    for ((box, bg) in p.cover) {
         val c = Retouch.coverBox(box, page.width, page.height)
-        drawRect(Color(argb), Offset(dx + c.left * k, dy + c.top * k), Size(c.width * k, c.height * k))
+        drawRect(Color(bg), Offset(dx + c.left * k, dy + c.top * k), Size(c.width * k, c.height * k))
     }
-    p.erased.forEach { (box, bg) -> cover(box, bg) }
     val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
     drawIntoCanvas { canvas ->
-        for (b in page.blocks) {
-            val col = p.colors[b.id] ?: continue
-            cover(b.box, col.background)
-            val text = b.text.trim()
-            if (text.isEmpty()) continue
-            paint.color = col.ink
-            paint.typeface = if (b.type == BlockType.HEADING || b.style.bold) android.graphics.Typeface.DEFAULT_BOLD else android.graphics.Typeface.DEFAULT
-            val w = b.box.width * k
-            val h = b.box.height * k
+        p.plan.draws.forEachIndexed { i, d ->
+            if (d.text.isEmpty()) return@forEachIndexed
+            paint.color = p.ink[i]
+            paint.typeface = if (d.bold) android.graphics.Typeface.DEFAULT_BOLD else android.graphics.Typeface.DEFAULT
+            val w = d.box.width * k
+            val h = d.box.height * k
             val measure = { s: String, size: Float -> paint.textSize = size; paint.measureText(s) }
-            val fit = Retouch.fit(text, w, h, Retouch.originalSize(b) * k, measure = measure)
+            val fit = Retouch.fit(d.text, w, h, d.maxSize * k, measure = measure)
             paint.textSize = fit.size
             val lineH = fit.size * 1.15f
-            var y = dy + b.box.top * k + ((h - fit.lines.size * lineH).coerceAtLeast(0f)) / 2 + fit.size
+            var y = dy + d.box.top * k + ((h - fit.lines.size * lineH).coerceAtLeast(0f)) / 2 + fit.size
             for (line in fit.lines) {
                 val lw = paint.measureText(line)
-                val x = dx + b.box.left * k + when (b.style.align) { Align.CENTER -> (w - lw) / 2; Align.RIGHT -> w - lw; else -> 0f }.coerceAtLeast(0f)
+                val x = dx + d.box.left * k + when (d.align) { Align.CENTER -> (w - lw) / 2; Align.RIGHT -> w - lw; else -> 0f }.coerceAtLeast(0f)
                 canvas.nativeCanvas.drawText(line, x, y, paint)
                 y += lineH
             }

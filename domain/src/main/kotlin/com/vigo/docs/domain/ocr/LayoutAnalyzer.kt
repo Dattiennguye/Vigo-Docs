@@ -209,7 +209,7 @@ object TableDetector {
         val out = mutableListOf<OcrCell>()
         group.forEachIndexed { r, row ->
             val byCol = row.groupBy { line -> cols.indices.minBy { abs(cols[it] - line.box.left) } }
-            byCol.forEach { (c, ls) -> out += OcrCell(r, c, ls.joinToString(" ") { it.text }) }
+            byCol.forEach { (c, ls) -> out += OcrCell(r, c, ls.joinToString(" ") { it.text }, box = Box.unionOf(ls.map { it.box })) }
         }
         return Detected(OcrTable(group.size, cols.size, out), Box.unionOf(cells.map { it.box }), cells)
     }

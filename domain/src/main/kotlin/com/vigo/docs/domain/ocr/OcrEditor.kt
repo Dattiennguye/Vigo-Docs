@@ -11,7 +11,7 @@ object OcrEditor {
             val t = b.table
             if (b.id != blockId || t == null) b else {
                 val others = t.cells.filterNot { it.row == row && it.col == col }
-                val table = t.copy(cells = others + OcrCell(row, col, text))
+                val table = t.copy(cells = others + (t.cell(row, col)?.copy(text = text) ?: OcrCell(row, col, text)))
                 b.copy(table = table, text = tableText(table))
             }
         }

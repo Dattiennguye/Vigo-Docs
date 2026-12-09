@@ -41,7 +41,15 @@ data class BlockStyle(
 )
 
 @Serializable
-data class OcrCell(val row: Int, val col: Int, val text: String, val rowSpan: Int = 1, val colSpan: Int = 1)
+data class OcrCell(
+    val row: Int,
+    val col: Int,
+    val text: String,
+    val rowSpan: Int = 1,
+    val colSpan: Int = 1,
+    /** Vị trí ô trên ảnh gốc (null với ô người dùng thêm mới). */
+    val box: Box? = null,
+)
 
 @Serializable
 data class OcrTable(val rows: Int, val cols: Int, val cells: List<OcrCell>) {

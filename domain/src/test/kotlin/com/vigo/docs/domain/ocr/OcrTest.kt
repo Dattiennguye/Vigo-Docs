@@ -157,3 +157,30 @@ class RetouchTest {
         org.junit.Assert.assertEquals(listOf(Box(1, 2, 3, 4)), out.pages[0].erased)
     }
 }
+
+class RetouchTableTest {
+    private fun tableDoc(): OcrDocument {
+        val lines = listOf(
+            OcrLine("Tên", Box(10, 10, 40, 20)), OcrLine("Giá", Box(100, 10, 130, 20)),
+            OcrLine("Cà phê", Box(10, 30, 60, 40)), OcrLine("20000", Box(100, 30, 150, 40)),
+        )
+        // bảng kiểu "cũ": ô chưa có vị trí → phải suy ra từ các dòng
+        val t = OcrTable(2, 2, listOf(OcrCell(0, 0, "Tên"), OcrCell(0, 1, "Giá"), OcrCell(1, 0, "Cà phê"), OcrCell(1, 1, "20000")))
+        val b = OcrBlock("t", BlockType.TABLE, Box(10, 10, 150, 40), OcrEditor.tableText(t), OcrEditor.tableText(t), lines = lines, table = t, originalTable = t)
+        return OcrDocument(title = "t", pages = listOf(OcrPage("p", "", 300, 200, listOf(b))), createdAt = 0, updatedAt = 0)
+    }
+
+    @Test fun editedCellIsRedrawnInPlace() {
+        val doc = OcrEditor.updateCell(tableDoc(), "t", 1, 1, "25000")
+        val plan = Retouch.plan(doc.pages[0])
+        assertEquals(listOf(Box(100, 30, 150, 40)), plan.cover)
+        assertEquals(1, plan.draws.size)
+        assertEquals("25000", plan.draws[0].text)
+        assertTrue(plan.draws[0].box.left == 100 && plan.draws[0].box.top == 30)
+        assertEquals(3, plan.keepLines.size)
+    }
+
+    @Test fun unchangedTableNeedsNothing() {
+        assertTrue(Retouch.plan(tableDoc().pages[0]).isEmpty)
+    }
+}

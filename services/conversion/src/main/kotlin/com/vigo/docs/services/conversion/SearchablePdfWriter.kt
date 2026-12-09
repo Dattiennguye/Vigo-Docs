@@ -57,26 +57,24 @@ class SearchablePdfWriter @Inject constructor(
                     fun sample(box: Box) = Retouch.sampleColors(page.width, page.height, box) { x, y ->
                         bmp.getPixel((x * ix).toInt().coerceIn(0, bmp.width - 1), (y * iy).toInt().coerceIn(0, bmp.height - 1))
                     }
-                    val redraw = page.blocks.filter { Retouch.needsRedraw(it) }
+                    val plan = Retouch.plan(page)
                     // lấy màu trước khi ảnh bị giải phóng
-                    val erasedColors = page.erased.map { it to sample(it).background }
-                    val redrawColors = redraw.associate { it.id to sample(it.box) }
+                    val coverColors = plan.cover.map { it to sample(it).background }
+                    val inkColors = plan.draws.map { sample(it.sampleBox).ink }
                     PDPageContentStream(pdf, pg).use { cs ->
                         cs.drawImage(img, 0f, 0f, wPt, hPt)
-                        // 1) xoá chữ của khối đã xoá / đã sửa bằng màu nền
-                        for ((box, bg) in erasedColors) fillBox(cs, Retouch.coverBox(box, page.width, page.height), bg, scale, hPt)
-                        for (b in redraw) fillBox(cs, Retouch.coverBox(b.box, page.width, page.height), redrawColors.getValue(b.id).background, scale, hPt)
+                        // 1) xoá chữ cũ (khối/ô đã sửa hoặc đã xoá) bằng màu nền
+                        for ((box, bg) in coverColors) fillBox(cs, Retouch.coverBox(box, page.width, page.height), bg, scale, hPt)
                         // 2) chữ mới, hiển thị thật
-                        for (b in redraw) drawVisible(cs, if (b.type == BlockType.HEADING || b.style.bold) bold else font, b, redrawColors.getValue(b.id).ink, scale, hPt)
-                        // 3) lớp chữ vô hình cho các khối còn nguyên
+                        plan.draws.forEachIndexed { k, d -> drawVisible(cs, if (d.bold) bold else font, d, inkColors[k], scale, hPt) }
+                        // 3) lớp chữ vô hình cho phần còn nguyên
                         cs.beginText()
                         cs.setRenderingMode(RenderingMode.NEITHER)
                         for (b in page.blocks) {
-                            if (Retouch.needsRedraw(b)) continue
-                            for ((text, box) in textRuns(b)) {
-                                placeText(cs, font, text, box, scale, hPt)
-                            }
+                            if (b.id in plan.replacedBlocks) continue
+                            for ((text, box) in textRuns(b)) placeText(cs, font, text, box, scale, hPt)
                         }
+                        for (l in plan.keepLines) placeText(cs, font, l.text, l.box, scale, hPt)
                         cs.endText()
                     }
                 } finally {
@@ -119,13 +117,13 @@ class SearchablePdfWriter @Inject constructor(
     }
 
     /** Vẽ chữ mới đè lên đúng khung cũ: tự xuống dòng, tự thu nhỏ cho vừa, giữ căn lề. */
-    private fun drawVisible(cs: PDPageContentStream, font: PDType0Font, b: OcrBlock, ink: Int, scale: Float, pageH: Float) {
-        val text = supported(font, b.text.trim())
+    private fun drawVisible(cs: PDPageContentStream, font: PDType0Font, b: Retouch.Draw, ink: Int, scale: Float, pageH: Float) {
+        val text = supported(font, b.text)
         if (text.isEmpty()) return
         val w = b.box.width * scale
         val h = b.box.height * scale
         val measure = { s: String, size: Float -> runCatching { font.getStringWidth(supported(font, s)) / 1000f * size }.getOrDefault(s.length * size * 0.55f) }
-        val fit = Retouch.fit(text, w, h, Retouch.originalSize(b) * scale, measure = measure)
+        val fit = Retouch.fit(text, w, h, b.maxSize * scale, measure = measure)
         val lineH = fit.size * 1.15f
         val totalH = fit.lines.size * lineH
         var y = pageH - b.box.top * scale - (h - totalH).coerceAtLeast(0f) / 2 - fit.size
@@ -135,7 +133,7 @@ class SearchablePdfWriter @Inject constructor(
         cs.setFont(font, fit.size)
         for (line in fit.lines) {
             val lw = measure(line, fit.size)
-            val x = b.box.left * scale + when (b.style.align) {
+            val x = b.box.left * scale + when (b.align) {
                 com.vigo.docs.domain.ocr.Align.CENTER -> (w - lw) / 2
                 com.vigo.docs.domain.ocr.Align.RIGHT -> w - lw
                 else -> 0f
