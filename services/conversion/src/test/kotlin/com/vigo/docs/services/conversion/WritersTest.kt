@@ -92,7 +92,7 @@ class OfficeRoundTripTest {
                 com.vigo.docs.domain.office.TableNode(listOf(listOf(listOf(com.vigo.docs.domain.office.Paragraph(listOf(com.vigo.docs.domain.office.TextRun("A1")))), listOf(com.vigo.docs.domain.office.Paragraph(listOf(com.vigo.docs.domain.office.TextRun("B1"))))))),
             ),
         )
-        val f = java.io.File.createTempFile("rt", ".docx")
+        val f = java.io.File.createTempFile("vigo", ".docx")
         f.outputStream().use { RichDocxWriter.write(doc, it) }
         val read = OfficeReader.readDocx(f, "T", java.nio.file.Files.createTempDirectory("m").toFile())
         val paras = read.nodes.filterIsInstance<com.vigo.docs.domain.office.Paragraph>()
@@ -105,7 +105,7 @@ class OfficeRoundTripTest {
     }
 
     @Test fun xlsxRoundTrip() {
-        val f = java.io.File.createTempFile("rt", ".xlsx")
+        val f = java.io.File.createTempFile("vigo", ".xlsx")
         f.outputStream().use { XlsxWriter.writeSheets(listOf("Bảng" to listOf(listOf("Tên", "Số"), listOf("An", "12"), listOf("Bình", "=B2*2"))), it) }
         val wb = OfficeReader.readXlsx(f)
         assertEquals("Bảng", wb.sheets.single().name)
