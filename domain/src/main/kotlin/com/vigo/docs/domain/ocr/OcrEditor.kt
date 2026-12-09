@@ -56,7 +56,11 @@ object OcrEditor {
     }
 
     fun deleteBlocks(doc: OcrDocument, ids: Set<String>): OcrDocument =
-        doc.copy(pages = doc.pages.map { p -> p.copy(blocks = p.blocks.filterNot { it.id in ids }) })
+        doc.copy(pages = doc.pages.map { p ->
+            // khối nhận dạng từ ảnh (có dòng gốc) → nhớ vùng để xoá chữ trên ảnh
+            val gone = p.blocks.filter { it.id in ids && it.lines.isNotEmpty() }.map { it.box }
+            p.copy(blocks = p.blocks.filterNot { it.id in ids }, erased = p.erased + gone)
+        })
 
     fun setType(doc: OcrDocument, ids: Set<String>, type: BlockType): OcrDocument = mapBlocks(doc) { b ->
         if (b.id in ids && b.type != BlockType.TABLE) b.copy(type = type, style = b.style.copy(bold = type == BlockType.HEADING)) else b

@@ -131,3 +131,29 @@ class OcrEditorTest {
         assertNull(UndoStack<Int>().undo(0))
     }
 }
+
+class RetouchTest {
+    private val measure: (String, Float) -> Float = { s, size -> s.length * size * 0.5f }
+
+    @org.junit.Test fun fitShrinksUntilItFits() {
+        val f = Retouch.fit("Món ăn thường thức hằng ngày", width = 100f, height = 30f, maxSize = 40f, measure = measure)
+        org.junit.Assert.assertTrue(f.lines.size * f.size * 1.15f <= 30f * 1.02f)
+        f.lines.forEach { org.junit.Assert.assertTrue(measure(it, f.size) <= 100f) }
+        org.junit.Assert.assertEquals("Món ăn thường thức hằng ngày", f.lines.joinToString(" "))
+    }
+
+    @org.junit.Test fun sampleColorsFindsInkAndPaper() {
+        val paper = 0xFFF0E8C0.toInt(); val ink = 0xFF902030.toInt()
+        val box = Box(20, 20, 80, 40)
+        val c = Retouch.sampleColors(100, 60, box) { x, y -> if (x in 30..70 && y in 25..35 && (x + y) % 2 == 0) ink else paper }
+        org.junit.Assert.assertEquals(paper, c.background)
+        org.junit.Assert.assertEquals(ink, c.ink)
+    }
+
+    @org.junit.Test fun deleteRemembersErasedArea() {
+        val b = OcrBlock("b1", BlockType.PARAGRAPH, Box(1, 2, 3, 4), "x", "x", lines = listOf(OcrLine("x", Box(1, 2, 3, 4))))
+        val doc = OcrDocument(title = "t", pages = listOf(OcrPage("p", "", 10, 10, listOf(b))), createdAt = 0, updatedAt = 0)
+        val out = OcrEditor.deleteBlocks(doc, setOf("b1"))
+        org.junit.Assert.assertEquals(listOf(Box(1, 2, 3, 4)), out.pages[0].erased)
+    }
+}

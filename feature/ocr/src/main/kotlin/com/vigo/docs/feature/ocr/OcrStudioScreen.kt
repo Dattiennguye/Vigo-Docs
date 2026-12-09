@@ -1,5 +1,12 @@
 package com.vigo.docs.feature.ocr
 
+import androidx.compose.runtime.produceState
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.nativeCanvas
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import com.vigo.docs.domain.ocr.Retouch
+import com.vigo.docs.domain.ocr.Box as OcrBox
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -44,6 +51,8 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.Redo
@@ -396,6 +405,7 @@ private fun ImagePane(page: OcrPage, ui: StudioUi, modifier: Modifier, onTapBloc
             val dy = (boxH - page.height * k) / 2
             val selected = ui.selected
             val multi = ui.multi
+            val preview = rememberRetouchPreview(page)
             AsyncImage(
                 model = File(page.imagePath),
                 contentDescription = null,
@@ -405,6 +415,7 @@ private fun ImagePane(page: OcrPage, ui: StudioUi, modifier: Modifier, onTapBloc
                     .fadeInOnce(page.id)
                     .drawWithContent {
                         drawContent()
+                        preview?.let { drawRetouch(it, page, k, dx, dy) }
                         for (b in page.blocks) {
                             val isSel = b.id == selected || b.id in multi
                             val tl = Offset(dx + b.box.left * k, dy + b.box.top * k)
@@ -430,6 +441,67 @@ private fun ImagePane(page: OcrPage, ui: StudioUi, modifier: Modifier, onTapBloc
         if (page.blocks.isEmpty()) {
             Surface(shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f), modifier = Modifier.align(Alignment.BottomCenter).padding(12.dp)) {
                 Text(stringResource(R.string.ocr_no_text), style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(10.dp))
+            }
+        }
+    }
+}
+
+/** Màu nền/mực lấy mẫu từ ảnh trang cho các khối đã sửa và vùng đã xoá. */
+private class RetouchPreview(val colors: Map<String, Retouch.Colors>, val erased: List<Pair<OcrBox, Int>>)
+
+@Composable
+private fun rememberRetouchPreview(page: OcrPage): RetouchPreview? {
+    val keys = page.blocks.filter { Retouch.needsRedraw(it) }.map { it.id } to page.erased
+    val bmp by produceState<android.graphics.Bitmap?>(null, page.imagePath) {
+        value = withContext(Dispatchers.IO) {
+            runCatching {
+                val o = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                android.graphics.BitmapFactory.decodeFile(page.imagePath, o)
+                var s = 1
+                while (maxOf(o.outWidth, o.outHeight) / (s * 2) >= 900) s *= 2
+                android.graphics.BitmapFactory.decodeFile(page.imagePath, android.graphics.BitmapFactory.Options().apply { inSampleSize = s })
+            }.getOrNull()
+        }
+    }
+    val b = bmp ?: return null
+    return remember(b, keys, page.blocks.size) {
+        val sx = b.width.toFloat() / page.width.coerceAtLeast(1)
+        val sy = b.height.toFloat() / page.height.coerceAtLeast(1)
+        val px = { x: Int, y: Int -> b.getPixel((x * sx).toInt().coerceIn(0, b.width - 1), (y * sy).toInt().coerceIn(0, b.height - 1)) }
+        RetouchPreview(
+            page.blocks.filter { Retouch.needsRedraw(it) }.associate { it.id to Retouch.sampleColors(page.width, page.height, it.box, px) },
+            page.erased.map { it to Retouch.sampleColors(page.width, page.height, it, px).background },
+        )
+    }
+}
+
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawRetouch(p: RetouchPreview, page: OcrPage, k: Float, dx: Float, dy: Float) {
+    fun cover(box: OcrBox, argb: Int) {
+        val c = Retouch.coverBox(box, page.width, page.height)
+        drawRect(Color(argb), Offset(dx + c.left * k, dy + c.top * k), Size(c.width * k, c.height * k))
+    }
+    p.erased.forEach { (box, bg) -> cover(box, bg) }
+    val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+    drawIntoCanvas { canvas ->
+        for (b in page.blocks) {
+            val col = p.colors[b.id] ?: continue
+            cover(b.box, col.background)
+            val text = b.text.trim()
+            if (text.isEmpty()) continue
+            paint.color = col.ink
+            paint.typeface = if (b.type == BlockType.HEADING || b.style.bold) android.graphics.Typeface.DEFAULT_BOLD else android.graphics.Typeface.DEFAULT
+            val w = b.box.width * k
+            val h = b.box.height * k
+            val measure = { s: String, size: Float -> paint.textSize = size; paint.measureText(s) }
+            val fit = Retouch.fit(text, w, h, Retouch.originalSize(b) * k, measure = measure)
+            paint.textSize = fit.size
+            val lineH = fit.size * 1.15f
+            var y = dy + b.box.top * k + ((h - fit.lines.size * lineH).coerceAtLeast(0f)) / 2 + fit.size
+            for (line in fit.lines) {
+                val lw = paint.measureText(line)
+                val x = dx + b.box.left * k + when (b.style.align) { Align.CENTER -> (w - lw) / 2; Align.RIGHT -> w - lw; else -> 0f }.coerceAtLeast(0f)
+                canvas.nativeCanvas.drawText(line, x, y, paint)
+                y += lineH
             }
         }
     }
@@ -536,9 +608,24 @@ private fun BlockCard(block: OcrBlock, ui: StudioUi, vm: OcrStudioViewModel, isF
                 editing -> {
                     val focus = remember { FocusRequester() }
                     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
+                    // Giữ trạng thái gõ (vùng đang soạn của bàn phím tiếng Việt, vị trí con trỏ) ngay tại đây;
+                    // chỉ đẩy nội dung lên ViewModel. Nếu đọc ngược giá trị từ ViewModel, bàn phím Telex/VNI
+                    // bị mất dấu và chữ gõ vào "không ăn".
+                    var field by remember(block.id) { mutableStateOf(TextFieldValue(block.text, TextRange(block.text.length))) }
+                    val sent = remember(block.id) { ArrayDeque<String>() }
+                    LaunchedEffect(block.text) {
+                        // chỉ nhận thay đổi từ bên ngoài (hoàn tác, thay thế tất cả…), bỏ qua giá trị do chính ô này gửi
+                        if (block.text != field.text && block.text !in sent) field = TextFieldValue(block.text, TextRange(block.text.length))
+                    }
                     BasicTextField(
-                        value = block.text,
-                        onValueChange = { vm.editText(block.id, it) },
+                        value = field,
+                        onValueChange = { v ->
+                            field = v
+                            if (v.text != block.text) {
+                                sent.addLast(v.text); while (sent.size > 30) sent.removeFirst()
+                                vm.editText(block.id, v.text)
+                            }
+                        },
                         textStyle = textStyle.copy(color = MaterialTheme.colorScheme.onSurface),
                         cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
                         modifier = Modifier.fillMaxWidth().padding(end = 8.dp).focusRequester(focus)

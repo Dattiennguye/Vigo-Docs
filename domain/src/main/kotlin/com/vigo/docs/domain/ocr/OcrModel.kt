@@ -77,6 +77,8 @@ data class OcrPage(
     val blocks: List<OcrBlock>,
     /** Ảnh đã làm sạch (chế độ "Tài liệu sạch"), nếu có. */
     val cleanImagePath: String? = null,
+    /** Vùng chữ gốc của các khối đã xoá — được tô màu nền khi hiển thị/xuất PDF. */
+    val erased: List<Box> = emptyList(),
 )
 
 @Serializable
