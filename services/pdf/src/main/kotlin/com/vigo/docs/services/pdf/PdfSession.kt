@@ -89,6 +89,22 @@ class PdfSession internal constructor(
         }
     }
 
+    /** Các đoạn văn của một trang (theo phát hiện đoạn của PdfBox). */
+    suspend fun pageParagraphs(index: Int): List<String> = textLock.withLock {
+        withContext(Dispatchers.IO) {
+            check(!closed) { "session closed" }
+            val doc = textDoc ?: openForText().also { textDoc = it }
+            val stripper = PDFTextStripper().apply {
+                sortByPosition = true
+                startPage = index + 1
+                endPage = index + 1
+                paragraphStart = ""
+                paragraphEnd = "\u2029"
+            }
+            stripper.getText(doc).orEmpty().split('\u2029').map { it.trim() }.filter { it.isNotEmpty() }
+        }
+    }
+
     /** Lấy mẫu tối đa 5 trang để phân biệt PDF chữ / scan / hỗn hợp. */
     suspend fun detectKind(): PdfContentKind {
         if (pageCount == 0) return PdfContentKind.UNKNOWN

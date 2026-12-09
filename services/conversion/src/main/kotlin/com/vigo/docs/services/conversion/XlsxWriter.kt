@@ -21,15 +21,20 @@ object XlsxWriter {
             // Không có bảng: mỗi đoạn văn một dòng
             sheets += "Nội dung" to doc.pages.flatMap { p -> p.blocks.filter { it.type != BlockType.PAGE_NUMBER }.map { listOf(it.text) } }
         }
+        writeSheets(sheets, out)
+        return sheets.size
+    }
+
+    /** Ghi nhiều trang tính (tên → các hàng). Ô bắt đầu bằng "=" được ghi thành công thức. */
+    fun writeSheets(sheets: List<Pair<String, List<List<String>>>>, out: OutputStream, headerBold: Boolean = true) {
         ZipWriter(out).use { z ->
             z.put("[Content_Types].xml", contentTypes(sheets.size))
             z.put("_rels/.rels", RELS)
             z.put("xl/workbook.xml", workbook(sheets.map { it.first }))
             z.put("xl/_rels/workbook.xml.rels", workbookRels(sheets.size))
             z.put("xl/styles.xml", STYLES)
-            sheets.forEachIndexed { i, (_, rows) -> z.put("xl/worksheets/sheet${i + 1}.xml", sheet(rows)) }
+            sheets.forEachIndexed { i, (_, rows) -> z.put("xl/worksheets/sheet${i + 1}.xml", sheet(rows, headerBold)) }
         }
-        return sheets.size
     }
 
     internal fun columnName(index: Int): String {
@@ -57,7 +62,7 @@ object XlsxWriter {
         return v.replace(',', '.')
     }
 
-    internal fun sheet(rows: List<List<String>>): String {
+    internal fun sheet(rows: List<List<String>>, headerBold: Boolean = true): String {
         val sb = StringBuilder("""<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>""")
         rows.forEachIndexed { r, row ->
             sb.append("""<row r="${r + 1}">""")

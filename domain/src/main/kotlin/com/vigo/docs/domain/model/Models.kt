@@ -22,7 +22,7 @@ data class Document(
     val isInTrash: Boolean get() = deletedAt != null
 }
 
-enum class LibraryFilter { RECENT, ALL, PDF, DOCUMENT, SHEET, SLIDE, IMAGE, SCANNED, EXPORTED, FAVORITE, TRASH }
+enum class LibraryFilter { RECENT, ALL, PDF, DOCUMENT, SHEET, SLIDE, IMAGE, SCANNED, EDITED, EXPORTED, FAVORITE, TRASH }
 
 enum class SortOrder { RECENT_OPENED, NAME, DATE_ADDED, SIZE }
 

@@ -48,6 +48,7 @@ sealed interface ViewerState {
     data class Text(val doc: Document, val lines: List<String>, val truncated: Boolean, val charset: String) : ViewerState
     data class Csv(val doc: Document, val rows: List<List<String>>, val columns: Int, val truncated: Boolean) : ViewerState
     data class External(val doc: Document) : ViewerState
+    data class Office(val doc: Document) : ViewerState
     data class Error(val doc: Document?, val message: Int) : ViewerState
 }
 
@@ -108,6 +109,7 @@ class ViewerViewModel @Inject constructor(
             ViewerKind.TEXT -> loadText(doc)
             ViewerKind.CSV -> loadCsv(doc)
             ViewerKind.EXTERNAL -> ViewerState.External(doc)
+            ViewerKind.OFFICE -> ViewerState.Office(doc)
         }
     }
 

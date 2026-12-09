@@ -48,6 +48,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -86,6 +87,7 @@ import com.vigo.docs.domain.model.Document
 fun ViewerScreen(
     onBack: () -> Unit,
     onOcr: (Long) -> Unit = {},
+    onOffice: (Long) -> Unit = {},
     extraTools: @Composable (Document) -> Unit = {},
     viewModel: ViewerViewModel = hiltViewModel(),
 ) {
@@ -102,6 +104,10 @@ fun ViewerScreen(
         is ViewerState.Text -> SimpleScaffold(live ?: s.doc, onBack) { TextContent(s) }
         is ViewerState.Csv -> SimpleScaffold(live ?: s.doc, onBack) { CsvContent(s) }
         is ViewerState.External -> SimpleScaffold(live ?: s.doc, onBack) { ExternalContent(live ?: s.doc) }
+        is ViewerState.Office -> {
+            LaunchedEffect(s.doc.id) { onOffice(s.doc.id) }
+            Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background), contentAlignment = Alignment.Center) { ScanningPaper(width = 96.dp) }
+        }
         is ViewerState.Error -> SimpleScaffold(s.doc, onBack) {
             Column(Modifier.fillMaxSize().padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                 Icon(Icons.Outlined.ErrorOutline, null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(56.dp))

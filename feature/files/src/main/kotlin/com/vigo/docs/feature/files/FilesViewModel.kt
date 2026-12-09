@@ -33,6 +33,7 @@ sealed interface FilesEvent {
 @HiltViewModel
 class FilesViewModel @Inject constructor(
     private val repo: DocumentRepository,
+    private val pdfStudio: com.vigo.docs.domain.pdf.PdfStudio,
     savedState: SavedStateHandle,
 ) : ViewModel() {
 
@@ -79,5 +80,13 @@ class FilesViewModel @Inject constructor(
     fun setFavorite(ids: Collection<Long>, fav: Boolean) = viewModelScope.launch { repo.setFavorite(ids, fav); clearSelection() }
     fun trash(ids: Collection<Long>) = viewModelScope.launch { repo.moveToTrash(ids); clearSelection() }
     fun restore(ids: Collection<Long>) = viewModelScope.launch { repo.restore(ids); clearSelection() }
+    fun mergePdfs(ids: List<Long>, name: String) = viewModelScope.launch {
+        _importing.value = true
+        val r = runCatching { pdfStudio.merge(ids, name) }
+        _importing.value = false
+        clearSelection()
+        r.onSuccess { _events.send(FilesEvent.Open(it)) }.onFailure { _events.send(FilesEvent.ImportFailed(ids.size)) }
+    }
+
     fun removeForever(ids: Collection<Long>) = viewModelScope.launch { repo.removePermanently(ids); clearSelection() }
 }

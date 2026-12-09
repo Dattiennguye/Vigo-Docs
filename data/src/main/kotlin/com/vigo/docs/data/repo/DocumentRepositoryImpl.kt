@@ -77,6 +77,7 @@ class DocumentRepositoryImpl @Inject constructor(
                 LibraryFilter.IMAGE -> !inTrash && d.format.category == DocCategory.IMAGE
                 LibraryFilter.SCANNED -> !inTrash && d.source == DocSource.SCANNED
                 LibraryFilter.EXPORTED -> !inTrash && d.source == DocSource.EXPORTED
+                LibraryFilter.EDITED -> !inTrash && d.source == DocSource.EDITED
                 LibraryFilter.FAVORITE -> !inTrash && d.isFavorite
             }
             matchesFilter && TextFold.matches(d.name, q.search)

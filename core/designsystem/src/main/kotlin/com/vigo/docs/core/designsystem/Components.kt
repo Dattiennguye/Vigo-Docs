@@ -272,6 +272,7 @@ fun DocumentInfoDialog(doc: Document, onDismiss: () -> Unit) {
                     com.vigo.docs.domain.model.DocSource.SHARED_COPY -> R.string.source_copy
                     com.vigo.docs.domain.model.DocSource.SCANNED -> R.string.source_scanned
                     com.vigo.docs.domain.model.DocSource.EXPORTED -> R.string.source_exported
+                    com.vigo.docs.domain.model.DocSource.EDITED -> R.string.source_edited
                     com.vigo.docs.domain.model.DocSource.IMPORTED -> R.string.source_link
                 },
             ),

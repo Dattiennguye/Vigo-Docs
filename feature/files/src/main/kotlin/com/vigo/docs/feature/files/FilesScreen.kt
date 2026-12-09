@@ -40,6 +40,7 @@ import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.FolderOpen
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.MoreVert
+import androidx.compose.material.icons.outlined.MergeType
 import androidx.compose.material.icons.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.Restore
 import androidx.compose.material.icons.outlined.Search
@@ -106,6 +107,7 @@ private fun LibraryFilter.label() = when (this) {
     LibraryFilter.IMAGE -> R.string.filter_image
     LibraryFilter.SCANNED -> R.string.filter_scanned
     LibraryFilter.EXPORTED -> R.string.filter_exported
+    LibraryFilter.EDITED -> R.string.filter_edited
     LibraryFilter.FAVORITE -> R.string.filter_favorite
     LibraryFilter.TRASH -> R.string.filter_trash
 }
@@ -182,6 +184,12 @@ fun FilesScreen(
                             val allFav = selectedDocs().all { it.isFavorite }
                             IconButton(onClick = { viewModel.setFavorite(selection, !allFav) }) {
                                 Icon(if (allFav) Icons.Outlined.Star else Icons.Outlined.StarOutline, stringResource(R.string.action_favorite))
+                            }
+                            val pdfs = selectedDocs().filter { it.format == com.vigo.docs.domain.model.DocFormat.PDF }
+                            if (pdfs.size >= 2 && pdfs.size == selection.size) {
+                                IconButton(onClick = { viewModel.mergePdfs(pdfs.map { it.id }, context.getString(R.string.merge_default_name, pdfs.size)) }) {
+                                    Icon(Icons.Outlined.MergeType, stringResource(R.string.cv_merge))
+                                }
                             }
                             IconButton(onClick = { ExternalActions.share(context, selectedDocs().map { it.uri to it.mimeType }) }) {
                                 Icon(Icons.Outlined.Share, stringResource(R.string.action_share))

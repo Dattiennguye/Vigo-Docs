@@ -81,3 +81,36 @@ class WritersTest {
         assertNull(XlsxWriter.numericValue("abc"))
     }
 }
+
+class OfficeRoundTripTest {
+    @Test fun docxRoundTrip() {
+        val doc = com.vigo.docs.domain.office.RichDocument(
+            "T",
+            listOf(
+                com.vigo.docs.domain.office.Paragraph(listOf(com.vigo.docs.domain.office.TextRun("Tiêu đề")), headingLevel = 1),
+                com.vigo.docs.domain.office.Paragraph(listOf(com.vigo.docs.domain.office.TextRun("Đậm ", bold = true), com.vigo.docs.domain.office.TextRun("nghiêng", italic = true))),
+                com.vigo.docs.domain.office.TableNode(listOf(listOf(listOf(com.vigo.docs.domain.office.Paragraph(listOf(com.vigo.docs.domain.office.TextRun("A1")))), listOf(com.vigo.docs.domain.office.Paragraph(listOf(com.vigo.docs.domain.office.TextRun("B1"))))))),
+            ),
+        )
+        val f = java.io.File.createTempFile("rt", ".docx")
+        f.outputStream().use { RichDocxWriter.write(doc, it) }
+        val read = OfficeReader.readDocx(f, "T", java.nio.file.Files.createTempDirectory("m").toFile())
+        val paras = read.nodes.filterIsInstance<com.vigo.docs.domain.office.Paragraph>()
+        assertEquals(1, paras.first().headingLevel)
+        assertEquals("Tiêu đề", paras.first().text)
+        assertTrue(paras.any { p -> p.runs.any { it.bold && it.text.startsWith("Đậm") } })
+        val t = read.nodes.filterIsInstance<com.vigo.docs.domain.office.TableNode>().single()
+        assertEquals("B1", t.rows[0][1].first().text)
+        f.delete()
+    }
+
+    @Test fun xlsxRoundTrip() {
+        val f = java.io.File.createTempFile("rt", ".xlsx")
+        f.outputStream().use { XlsxWriter.writeSheets(listOf("Bảng" to listOf(listOf("Tên", "Số"), listOf("An", "12"), listOf("Bình", "=B2*2"))), it) }
+        val wb = OfficeReader.readXlsx(f)
+        assertEquals("Bảng", wb.sheets.single().name)
+        assertEquals("An", wb.sheets.single().rows[1][0])
+        assertEquals("12", wb.sheets.single().rows[1][1])
+        f.delete()
+    }
+}

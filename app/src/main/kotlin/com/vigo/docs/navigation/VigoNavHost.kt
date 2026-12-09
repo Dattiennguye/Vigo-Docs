@@ -21,6 +21,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material.icons.outlined.EditNote
+import androidx.compose.material.icons.outlined.SwapHoriz
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Settings
@@ -51,7 +53,13 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.vigo.docs.OpenRequest
 import com.vigo.docs.core.designsystem.R
+import com.vigo.docs.feature.convert.ConvertHomeScreen
+import com.vigo.docs.feature.convert.ConvertJobScreen
+import com.vigo.docs.feature.convert.ConvertSetupScreen
 import com.vigo.docs.feature.files.FilesScreen
+import com.vigo.docs.feature.office.OfficeScreen
+import com.vigo.docs.feature.pdf.PdfPickScreen
+import com.vigo.docs.feature.pdf.PdfStudioScreen
 import com.vigo.docs.feature.ocr.OcrJobScreen
 import com.vigo.docs.feature.ocr.OcrListScreen
 import com.vigo.docs.feature.ocr.OcrNewScreen
@@ -89,6 +97,18 @@ private object Routes {
     fun ocrNew(doc: Long? = null) = "ocr/new?doc=${doc ?: ""}"
     fun ocrJob(job: String) = "ocr/job/$job"
     fun ocrStudio(id: Long) = "ocr/studio/$id"
+
+    const val PDF_PICK = "pdf/pick"
+    const val PDF_STUDIO = "pdf/studio/{id}"
+    fun pdfStudio(id: Long) = "pdf/studio/$id"
+    const val CONVERT = "convert?doc={doc}"
+    const val CONVERT_SETUP = "convert/setup/{type}?doc={doc}"
+    const val CONVERT_JOB = "convert/job/{job}"
+    fun convert(doc: Long? = null) = "convert?doc=${doc ?: ""}"
+    fun convertSetup(type: String, doc: Long?) = "convert/setup/$type?doc=${doc ?: ""}"
+    fun convertJob(job: String) = "convert/job/$job"
+    const val OFFICE = "office/{id}"
+    fun office(id: Long) = "office/$id"
 }
 
 private data class Tab(val route: String, val baseRoute: String, val label: Int, val icon: ImageVector, val selectedIcon: ImageVector)
@@ -109,7 +129,7 @@ private fun NavHostController.navigateTab(route: String, restore: Boolean = true
 }
 
 private fun String?.isTab() = this != null && tabs.any { substringBefore('?') == it.baseRoute }
-private fun String?.isViewer() = this != null && (startsWith("viewer") || startsWith("ocr/studio"))
+private fun String?.isViewer() = this != null && (startsWith("viewer") || startsWith("ocr/studio") || startsWith("office") || startsWith("pdf/studio"))
 
 private const val NAV_MS = 300
 
@@ -214,6 +234,10 @@ fun VigoNavHost(showOnboarding: Boolean, openRequests: Flow<OpenRequest>, import
                         onScan = { nav.navigate(Routes.SCAN) },
                         onOcrImages = { nav.navigate(Routes.ocrNew()) },
                         onOcrResults = { nav.navigate(Routes.OCR_LIST) },
+                        onPdfTools = { nav.navigate(Routes.PDF_PICK) },
+                        onConvert = { nav.navigate(Routes.convert()) },
+                        pdfToolsReady = true,
+                        convertReady = true,
                     )
                 }
             }
@@ -242,6 +266,15 @@ fun VigoNavHost(showOnboarding: Boolean, openRequests: Flow<OpenRequest>, import
                 ViewerScreen(
                     onBack = { if (!nav.popBackStack()) nav.navigate(Routes.HOME) },
                     onOcr = { nav.navigate(Routes.ocrNew(it)) },
+                    onOffice = { id -> nav.navigate(Routes.office(id)) { popUpTo(Routes.VIEWER) { inclusive = true } } },
+                    extraTools = { doc ->
+                        androidx.compose.material3.IconButton(onClick = { nav.navigate(Routes.pdfStudio(doc.id)) }) {
+                            androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Outlined.EditNote, stringResource(R.string.tool_edit_pdf))
+                        }
+                        androidx.compose.material3.IconButton(onClick = { nav.navigate(Routes.convert(doc.id)) }) {
+                            androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Outlined.SwapHoriz, stringResource(R.string.tool_convert))
+                        }
+                    },
                 )
             }
             composable(Routes.SCAN) {
@@ -275,6 +308,38 @@ fun VigoNavHost(showOnboarding: Boolean, openRequests: Flow<OpenRequest>, import
                     onOpen = { nav.navigate(Routes.ocrStudio(it)) },
                     onNew = { nav.navigate(Routes.ocrNew()) },
                 )
+            }
+            composable(Routes.PDF_PICK) {
+                PdfPickScreen(onBack = { nav.popBackStack() }, onPicked = { id -> nav.navigate(Routes.pdfStudio(id)) { popUpTo(Routes.PDF_PICK) { inclusive = true } } })
+            }
+            composable(Routes.PDF_STUDIO, arguments = listOf(navArgument("id") { type = NavType.LongType })) {
+                PdfStudioScreen(
+                    onBack = { nav.popBackStack() },
+                    onOpenDocument = { nav.navigate(Routes.viewer(it)) },
+                    onOpenLibrary = { nav.navigateTab(Routes.files(filter = "EDITED"), restore = false) },
+                )
+            }
+            composable(Routes.CONVERT, arguments = listOf(navArgument("doc") { type = NavType.StringType; nullable = true; defaultValue = null })) {
+                ConvertHomeScreen(
+                    onBack = { nav.popBackStack() },
+                    onSetup = { type, doc -> nav.navigate(Routes.convertSetup(type.name, doc)) },
+                    onOcr = { nav.navigate(Routes.ocrNew()) },
+                )
+            }
+            composable(
+                Routes.CONVERT_SETUP,
+                arguments = listOf(
+                    navArgument("type") { type = NavType.StringType },
+                    navArgument("doc") { type = NavType.StringType; nullable = true; defaultValue = null },
+                ),
+            ) {
+                ConvertSetupScreen(onBack = { nav.popBackStack() }, onJob = { job -> nav.navigate(Routes.convertJob(job)) })
+            }
+            composable(Routes.CONVERT_JOB, arguments = listOf(navArgument("job") { type = NavType.StringType })) {
+                ConvertJobScreen(onBack = { nav.popBackStack() }, onOpenDocument = { nav.navigate(Routes.viewer(it)) })
+            }
+            composable(Routes.OFFICE, arguments = listOf(navArgument("id") { type = NavType.LongType })) {
+                OfficeScreen(onBack = { nav.popBackStack() }, onOpenDocument = { id -> nav.navigate(Routes.viewer(id)) })
             }
             composable(Routes.LICENSES) { LicensesScreen(onBack = { nav.popBackStack() }) }
             composable(Routes.PRIVACY) { PrivacyScreen(onBack = { nav.popBackStack() }) }

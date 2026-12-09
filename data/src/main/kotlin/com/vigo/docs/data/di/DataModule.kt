@@ -50,5 +50,7 @@ abstract class RepositoryModule {
     @Binds abstract fun ocr(impl: OcrRepositoryImpl): OcrRepository
     @Binds abstract fun ocrJobs(impl: OcrJobsImpl): OcrJobs
     @Binds abstract fun exporter(impl: OcrExporterImpl): OcrExporter
+    @Binds abstract fun convertJobs(impl: com.vigo.docs.data.convert.ConvertJobsImpl): com.vigo.docs.domain.convert.ConvertJobs
+    @Binds abstract fun pdfStudio(impl: com.vigo.docs.data.pdf.PdfStudioImpl): com.vigo.docs.domain.pdf.PdfStudio
     @Binds abstract fun scans(impl: com.vigo.docs.data.ocr.ScanRepositoryImpl): com.vigo.docs.domain.ocr.ScanRepository
 }

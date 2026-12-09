@@ -72,6 +72,9 @@ dependencies {
     implementation(project(":feature:viewer"))
     implementation(project(":feature:settings"))
     implementation(project(":feature:ocr"))
+    implementation(project(":feature:pdf"))
+    implementation(project(":feature:convert"))
+    implementation(project(":feature:office"))
     implementation(project(":services:ocr"))
     implementation(project(":services:conversion"))
 

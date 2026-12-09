@@ -15,21 +15,21 @@ import kotlin.math.roundToInt
  */
 object DocxWriter {
 
-    fun write(doc: OcrDocument, out: OutputStream, preserveLayout: Boolean) {
+    fun write(doc: OcrDocument, out: OutputStream, preserveLayout: Boolean, pageBreaks: Boolean = preserveLayout) {
         ZipWriter(out).use { z ->
             z.put("[Content_Types].xml", CONTENT_TYPES)
             z.put("_rels/.rels", RELS)
             z.put("word/_rels/document.xml.rels", DOC_RELS)
             z.put("word/styles.xml", STYLES)
             z.put("docProps/core.xml", core(doc.title))
-            z.put("word/document.xml", document(doc, preserveLayout))
+            z.put("word/document.xml", document(doc, preserveLayout, pageBreaks))
         }
     }
 
-    internal fun document(doc: OcrDocument, preserveLayout: Boolean): String {
+    internal fun document(doc: OcrDocument, preserveLayout: Boolean, pageBreaks: Boolean = preserveLayout): String {
         val body = StringBuilder()
         doc.pages.forEachIndexed { pi, page ->
-            if (pi > 0 && preserveLayout) body.append("""<w:p><w:r><w:br w:type="page"/></w:r></w:p>""")
+            if (pi > 0 && pageBreaks) body.append("""<w:p><w:r><w:br w:type="page"/></w:r></w:p>""")
             for (b in page.blocks) {
                 if (b.type == BlockType.PAGE_NUMBER) continue
                 val t = b.table
