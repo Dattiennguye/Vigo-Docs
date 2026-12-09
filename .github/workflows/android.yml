@@ -42,8 +42,12 @@ jobs:
       - name: Collect APKs
         run: |
           mkdir -p out
-          cp app/build/outputs/apk/release/app-release.apk "out/VIGO-Docs-${{ github.run_number }}-release.apk"
-          cp app/build/outputs/apk/debug/app-debug.apk "out/VIGO-Docs-${{ github.run_number }}-debug.apk"
+          N=${{ github.run_number }}
+          cp app/build/outputs/apk/release/app-arm64-v8a-release.apk "out/VIGO-Docs-$N-release-arm64.apk"
+          cp app/build/outputs/apk/release/app-armeabi-v7a-release.apk "out/VIGO-Docs-$N-release-arm32.apk"
+          cp app/build/outputs/apk/release/app-universal-release.apk "out/VIGO-Docs-$N-release-universal.apk"
+          cp app/build/outputs/apk/debug/app-arm64-v8a-debug.apk "out/VIGO-Docs-$N-debug-arm64.apk"
+          ls -la out
 
       - name: Upload APKs
         uses: actions/upload-artifact@v4
@@ -68,7 +72,9 @@ jobs:
           make_latest: false
           body: |
             Bản build tự động từ commit ${{ github.sha }}.
-            • **VIGO-Docs-…-release.apk** — bản tối ưu, chạy mượt nhất → dùng bản này để trải nghiệm / kiểm thử.
-            • **VIGO-Docs-…-debug.apk** — bản gỡ lỗi (chậm hơn), chỉ dùng khi cần báo lỗi chi tiết.
-            Hai bản cùng chữ ký nên cài đè lên nhau được.
+            • **…-release-arm64.apk** — bản tối ưu cho hầu hết điện thoại (khuyên dùng).
+            • **…-release-arm32.apk** — máy Android 32-bit đời cũ.
+            • **…-release-universal.apk** — chạy mọi máy (nặng hơn), dùng khi không chắc loại máy.
+            • **…-debug-arm64.apk** — bản gỡ lỗi (chậm hơn), chỉ dùng khi cần báo lỗi chi tiết.
+            Các bản cùng chữ ký nên cài đè lên nhau được.
           files: out/*.apk

@@ -40,6 +40,17 @@ android {
         }
     }
 
+    // Tách APK theo kiến trúc chip để giảm dung lượng (mô hình OCR có thư viện native).
+    // arm64-v8a: hầu hết điện thoại từ 2017 trở lại đây. armeabi-v7a: máy 32-bit cũ.
+    splits {
+        abi {
+            isEnable = true
+            reset()
+            include("arm64-v8a", "armeabi-v7a", "x86_64")
+            isUniversalApk = true
+        }
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
