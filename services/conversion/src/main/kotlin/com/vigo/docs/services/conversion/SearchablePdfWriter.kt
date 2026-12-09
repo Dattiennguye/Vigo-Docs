@@ -17,6 +17,7 @@ import com.vigo.docs.domain.ocr.OcrBlock
 import com.vigo.docs.domain.ocr.OcrDocument
 import com.vigo.docs.domain.ocr.OcrPage
 import com.vigo.docs.domain.ocr.Retouch
+import com.vigo.docs.domain.ocr.Inpaint
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.OutputStream
 import javax.inject.Inject
@@ -43,28 +44,36 @@ class SearchablePdfWriter @Inject constructor(
             pdf.documentInformation.title = doc.title
             pdf.documentInformation.creator = "VIGO Docs"
             for (page in doc.pages) {
-                val bmp = pageImage(page)
+                var bmp = pageImage(page)
                 try {
                     val wPt = PDRectangle.A4.width
                     val hPt = wPt * bmp.height / bmp.width
                     val pg = PDPage(PDRectangle(wPt, hPt))
                     pdf.addPage(pg)
-                    val img = JPEGFactory.createFromImage(pdf, bmp, jpegQuality)
                     val scale = wPt / page.width.coerceAtLeast(1)
                     // Tỉ lệ ảnh thật so với toạ độ OCR (ảnh làm sạch có thể khác kích thước)
                     val ix = bmp.width.toFloat() / page.width.coerceAtLeast(1)
                     val iy = bmp.height.toFloat() / page.height.coerceAtLeast(1)
-                    fun sample(box: Box) = Retouch.sampleColors(page.width, page.height, box) { x, y ->
-                        bmp.getPixel((x * ix).toInt().coerceIn(0, bmp.width - 1), (y * iy).toInt().coerceIn(0, bmp.height - 1))
-                    }
                     val plan = Retouch.plan(page)
-                    // lấy màu trước khi ảnh bị giải phóng
-                    val coverColors = plan.cover.map { it to sample(it).background }
-                    val inkColors = plan.draws.map { sample(it.sampleBox).ink }
+                    val inkColors: List<Int>
+                    if (!plan.isEmpty) {
+                        val b0 = bmp
+                        fun sample(box: Box) = Retouch.sampleColors(page.width, page.height, box) { x, y ->
+                            b0.getPixel((x * ix).toInt().coerceIn(0, b0.width - 1), (y * iy).toInt().coerceIn(0, b0.height - 1))
+                        }
+                        val coverColors = plan.cover.map { sample(it) }
+                        inkColors = plan.draws.map { sample(it.sampleBox).ink }
+                        if (!bmp.isMutable) { val m = bmp.copy(Bitmap.Config.ARGB_8888, true); bmp.recycle(); bmp = m }
+                        // 1) xoá chữ cũ: lấp nét chữ bằng nền tái tạo (giữ vân giấy, hoa văn)
+                        plan.cover.forEachIndexed { k, box ->
+                            val c = Retouch.coverBox(box, page.width, page.height)
+                            val ib = Box((c.left * ix).toInt(), (c.top * iy).toInt(), (c.right * ix).toInt().coerceAtMost(bmp.width), (c.bottom * iy).toInt().coerceAtMost(bmp.height))
+                            erase(bmp, ib, coverColors[k])
+                        }
+                    } else inkColors = emptyList()
+                    val img = JPEGFactory.createFromImage(pdf, bmp, jpegQuality)
                     PDPageContentStream(pdf, pg).use { cs ->
                         cs.drawImage(img, 0f, 0f, wPt, hPt)
-                        // 1) xoá chữ cũ (khối/ô đã sửa hoặc đã xoá) bằng màu nền
-                        for ((box, bg) in coverColors) fillBox(cs, Retouch.coverBox(box, page.width, page.height), bg, scale, hPt)
                         // 2) chữ mới, hiển thị thật
                         plan.draws.forEachIndexed { k, d -> drawVisible(cs, if (d.bold) bold else font, d, inkColors[k], scale, hPt) }
                         // 3) lớp chữ vô hình cho phần còn nguyên
@@ -110,6 +119,16 @@ class SearchablePdfWriter @Inject constructor(
         cs.showText(text)
     }
 
+    private fun erase(bmp: Bitmap, box: Box, colors: Retouch.Colors) {
+        if (box.width <= 1 || box.height <= 1) return
+        val r = Inpaint.region(box, bmp.width, bmp.height)
+        val px = IntArray(r.width * r.height)
+        bmp.getPixels(px, 0, r.width, r.left, r.top, r.width, r.height)
+        Inpaint.eraseText(px, r.width, r.height, Box(box.left - r.left, box.top - r.top, box.right - r.left, box.bottom - r.top), colors.background, colors.ink)
+        bmp.setPixels(px, 0, r.width, r.left, r.top, r.width, r.height)
+    }
+
+    @Suppress("unused")
     private fun fillBox(cs: PDPageContentStream, box: Box, argb: Int, scale: Float, pageH: Float) {
         cs.setNonStrokingColor((argb shr 16) and 0xFF, (argb shr 8) and 0xFF, argb and 0xFF)
         cs.addRect(box.left * scale, pageH - box.bottom * scale, box.width * scale, box.height * scale)

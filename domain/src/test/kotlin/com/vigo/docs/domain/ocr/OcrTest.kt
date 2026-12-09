@@ -184,3 +184,30 @@ class RetouchTableTest {
         assertTrue(Retouch.plan(tableDoc().pages[0]).isEmpty)
     }
 }
+
+class InpaintTest {
+    private fun rgb(r: Int, g: Int, b: Int) = (0xFF shl 24) or (r shl 16) or (g shl 8) or b
+
+    @Test fun strokesDisappearAndPatternSurvives() {
+        val w = 120; val h = 60
+        // nền vàng nhạt có sọc hoa văn + gradient
+        val bg = { x: Int, y: Int -> val v = if ((x / 4) % 2 == 0) 8 else 0; rgb(240 - y / 4 + v, 228 - y / 4 + v, 190 + v) }
+        val px = IntArray(w * h) { i -> bg(i % w, i / w) }
+        val ink = rgb(150, 30, 40)
+        val box = Box(30, 20, 90, 40)
+        // nét chữ: vài nét dọc/ngang
+        for (y in 22..38) for (x in 30..90) if (x % 9 in 0..2 || y in 29..31) px[y * w + x] = ink
+        val untouched = px[5 * w + 5]
+        Inpaint.eraseText(px, w, h, box, bg(60, 30), ink)
+        var maxErr = 0
+        for (y in 22..38) for (x in 30..90) {
+            val p = px[y * w + x]; val q = bg(x, y)
+            val e = kotlin.math.abs(((p shr 16) and 0xFF) - ((q shr 16) and 0xFF)) + kotlin.math.abs(((p shr 8) and 0xFF) - ((q shr 8) and 0xFF)) + kotlin.math.abs((p and 0xFF) - (q and 0xFF))
+            maxErr = maxOf(maxErr, e)
+        }
+        assertTrue("sai lệch lớn nhất $maxErr", maxErr < 60)
+        assertEquals(untouched, px[5 * w + 5])
+        // không còn điểm nào gần màu mực
+        assertTrue((22..38).none { y -> (30..90).any { x -> px[y * w + x] == ink } })
+    }
+}

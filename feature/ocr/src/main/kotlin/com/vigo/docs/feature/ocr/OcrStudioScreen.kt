@@ -6,6 +6,8 @@ import androidx.compose.ui.graphics.nativeCanvas
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import com.vigo.docs.domain.ocr.Retouch
+import androidx.compose.ui.graphics.asImageBitmap
+import com.vigo.docs.domain.ocr.Inpaint
 import com.vigo.docs.domain.ocr.Box as OcrBox
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -446,8 +448,17 @@ private fun ImagePane(page: OcrPage, ui: StudioUi, modifier: Modifier, onTapBloc
     }
 }
 
-/** Kế hoạch sửa ảnh + màu lấy mẫu từ ảnh trang. */
-private class RetouchPreview(val plan: Retouch.PagePlan, val cover: List<Pair<OcrBox, Int>>, val ink: List<Int>)
+/** Bản xem trước: các mảnh ảnh đã xoá chữ (tái tạo nền) + màu mực cho chữ mới. */
+private class RetouchPreview(
+    val plan: Retouch.PagePlan,
+    val patched: androidx.compose.ui.graphics.ImageBitmap?,
+    val regions: List<OcrBox>,
+    val scaleX: Float,
+    val scaleY: Float,
+    val ink: List<Int>,
+)
+
+private class PatchResult(val key: Any, val image: androidx.compose.ui.graphics.ImageBitmap, val regions: List<OcrBox>, val ink: Map<OcrBox, Int>)
 
 @Composable
 private fun rememberRetouchPreview(page: OcrPage): RetouchPreview? {
@@ -457,7 +468,7 @@ private fun rememberRetouchPreview(page: OcrPage): RetouchPreview? {
                 val o = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
                 android.graphics.BitmapFactory.decodeFile(page.imagePath, o)
                 var s = 1
-                while (maxOf(o.outWidth, o.outHeight) / (s * 2) >= 900) s *= 2
+                while (maxOf(o.outWidth, o.outHeight) / (s * 2) >= 1100) s *= 2
                 android.graphics.BitmapFactory.decodeFile(page.imagePath, android.graphics.BitmapFactory.Options().apply { inSampleSize = s })
             }.getOrNull()
         }
@@ -465,23 +476,50 @@ private fun rememberRetouchPreview(page: OcrPage): RetouchPreview? {
     val b = bmp ?: return null
     val plan = remember(page) { Retouch.plan(page) }
     if (plan.isEmpty) return null
-    // màu chỉ phụ thuộc vị trí → không lấy mẫu lại mỗi lần gõ phím
-    val coverKeys = plan.cover
-    val sampleKeys = plan.draws.map { it.sampleBox }
-    val colors = remember(b, coverKeys, sampleKeys) {
-        val sx = b.width.toFloat() / page.width.coerceAtLeast(1)
-        val sy = b.height.toFloat() / page.height.coerceAtLeast(1)
-        val px = { x: Int, y: Int -> b.getPixel((x * sx).toInt().coerceIn(0, b.width - 1), (y * sy).toInt().coerceIn(0, b.height - 1)) }
-        coverKeys.map { it to Retouch.sampleColors(page.width, page.height, it, px).background } to
-            sampleKeys.map { Retouch.sampleColors(page.width, page.height, it, px).ink }
+    val sx = b.width.toFloat() / page.width.coerceAtLeast(1)
+    val sy = b.height.toFloat() / page.height.coerceAtLeast(1)
+    // Tái tạo nền chỉ khi vùng xoá thay đổi (không chạy lại mỗi lần gõ phím); giữ bản cũ trong lúc tính để không nháy.
+    val key = Triple(b, plan.cover, plan.draws.map { it.sampleBox })
+    var patch by remember(page.id) { mutableStateOf<PatchResult?>(null) }
+    LaunchedEffect(key) {
+        patch = withContext(Dispatchers.Default) {
+            val px = { x: Int, y: Int -> b.getPixel((x * sx).toInt().coerceIn(0, b.width - 1), (y * sy).toInt().coerceIn(0, b.height - 1)) }
+            val ink = (plan.draws.map { it.sampleBox }).distinct().associateWith { Retouch.sampleColors(page.width, page.height, it, px).ink }
+            val colors = plan.cover.map { Retouch.sampleColors(page.width, page.height, it, px) }
+            val work = b.copy(android.graphics.Bitmap.Config.ARGB_8888, true)
+            val regions = plan.cover.mapIndexed { k, box ->
+                val c = Retouch.coverBox(box, page.width, page.height)
+                val ib = OcrBox((c.left * sx).toInt(), (c.top * sy).toInt(), (c.right * sx).toInt().coerceAtMost(work.width), (c.bottom * sy).toInt().coerceAtMost(work.height))
+                val r = Inpaint.region(ib, work.width, work.height)
+                if (ib.width > 1 && ib.height > 1) {
+                    val arr = IntArray(r.width * r.height)
+                    work.getPixels(arr, 0, r.width, r.left, r.top, r.width, r.height)
+                    Inpaint.eraseText(arr, r.width, r.height, OcrBox(ib.left - r.left, ib.top - r.top, ib.right - r.left, ib.bottom - r.top), colors[k].background, colors[k].ink)
+                    work.setPixels(arr, 0, r.width, r.left, r.top, r.width, r.height)
+                }
+                r
+            }
+            PatchResult(key, work.asImageBitmap(), regions, ink)
+        }
     }
-    return RetouchPreview(plan, colors.first, colors.second)
+    val p = patch
+    return RetouchPreview(
+        plan, p?.image, p?.regions.orEmpty(), sx, sy,
+        plan.draws.map { d -> p?.ink?.get(d.sampleBox) ?: Retouch.BLACK },
+    )
 }
 
 private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawRetouch(p: RetouchPreview, page: OcrPage, k: Float, dx: Float, dy: Float) {
-    for ((box, bg) in p.cover) {
-        val c = Retouch.coverBox(box, page.width, page.height)
-        drawRect(Color(bg), Offset(dx + c.left * k, dy + c.top * k), Size(c.width * k, c.height * k))
+    val img = p.patched
+    if (img != null) for (r in p.regions) {
+        // vùng (toạ độ ảnh xem trước) → toạ độ màn hình
+        drawImage(
+            img,
+            srcOffset = androidx.compose.ui.unit.IntOffset(r.left, r.top),
+            srcSize = androidx.compose.ui.unit.IntSize(r.width, r.height),
+            dstOffset = androidx.compose.ui.unit.IntOffset((dx + r.left / p.scaleX * k).toInt(), (dy + r.top / p.scaleY * k).toInt()),
+            dstSize = androidx.compose.ui.unit.IntSize((r.width / p.scaleX * k).toInt() + 1, (r.height / p.scaleY * k).toInt() + 1),
+        )
     }
     val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
     drawIntoCanvas { canvas ->
