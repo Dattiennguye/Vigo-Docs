@@ -12,3 +12,7 @@ dependencies {
     implementation(libs.javax.inject)
     testImplementation(libs.junit)
 }
+
+tasks.test {
+    testLogging { events("passed", "failed", "skipped") }
+}

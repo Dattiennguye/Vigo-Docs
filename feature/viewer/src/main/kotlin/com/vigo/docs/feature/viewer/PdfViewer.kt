@@ -325,7 +325,7 @@ private fun ZoomablePages(
             LazyColumn(
                 state = listState,
                 modifier = Modifier.width(contentWidthDp).fillMaxHeight(),
-                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 72.dp),
+                contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 108.dp, bottom = 96.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 itemsIndexed(sizes) { index, aspect ->

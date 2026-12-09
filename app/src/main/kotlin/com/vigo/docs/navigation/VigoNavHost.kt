@@ -83,6 +83,8 @@ private fun NavHostController.navigateTab(route: String, restore: Boolean = true
 @Composable
 fun VigoNavHost(showOnboarding: Boolean, openRequests: Flow<OpenRequest>) {
     val nav = rememberNavController()
+    // Chốt màn hình bắt đầu một lần; tránh NavHost dựng lại khi cờ onboarding đổi.
+    val startDestination = androidx.compose.runtime.remember { if (showOnboarding) Routes.ONBOARDING else Routes.HOME }
     val context = LocalContext.current
     val backStack by nav.currentBackStackEntryAsState()
     val currentRoute = backStack?.destination?.route.orEmpty()
@@ -118,7 +120,7 @@ fun VigoNavHost(showOnboarding: Boolean, openRequests: Flow<OpenRequest>) {
     ) { inner ->
         NavHost(
             navController = nav,
-            startDestination = if (showOnboarding) Routes.ONBOARDING else Routes.HOME,
+            startDestination = startDestination,
             modifier = Modifier.padding(inner).consumeWindowInsets(inner),
         ) {
             composable(Routes.ONBOARDING) {
