@@ -1,0 +1,133 @@
+package com.vigo.docs.domain.ocr
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class LayoutAnalyzerTest {
+    private fun line(t: String, l: Int, top: Int, r: Int, h: Int = 30, conf: Float = 0.95f) =
+        OcrLine(t, Box(l, top, r, top + h), conf, listOf(OcrWord(t, Box(l, top, r, top + h), conf)))
+
+    private fun block(vararg lines: OcrLine) = RawBlock(Box.unionOf(lines.map { it.box }), lines.toList())
+
+    @Test fun headingDetectedByLargerText() {
+        val blocks = LayoutAnalyzer.analyze(
+            1240, 1754,
+            listOf(
+                block(line("HỢP ĐỒNG MUA BÁN", 400, 200, 840, h = 60)),
+                block(line("Điều 1. Nội dung", 100, 320, 900), line("Bên A đồng ý bán cho bên B", 100, 360, 1100), line("các hàng hóa sau đây", 100, 400, 700)),
+                block(line("Bên B thanh toán đủ", 100, 460, 900), line("trong vòng 30 ngày", 100, 500, 900)),
+            ),
+            "p0",
+        )
+        assertEquals(BlockType.HEADING, blocks.first().type)
+        assertEquals(Align.CENTER, blocks.first().style.align)
+        assertEquals(BlockType.PARAGRAPH, blocks[1].type)
+    }
+
+    @Test fun pageNumberAndHeaderAndOrder() {
+        val blocks = LayoutAnalyzer.analyze(
+            1240, 1754,
+            listOf(
+                block(line("- 3 -", 600, 1700, 660, h = 24)),
+                block(line("Nội dung chính của trang", 100, 400, 1100)),
+                block(line("CÔNG TY VIGO", 100, 40, 400, h = 24)),
+            ),
+            "p",
+        )
+        assertEquals(listOf(BlockType.HEADER, BlockType.PARAGRAPH, BlockType.PAGE_NUMBER), blocks.map { it.type })
+    }
+
+    @Test fun twoColumnReadingOrder() {
+        val blocks = LayoutAnalyzer.analyze(
+            1240, 1754,
+            listOf(
+                block(line("Trái 1 đoạn văn khá dài ở cột trái", 80, 300, 580)),
+                block(line("Phải 1 đoạn văn khá dài ở cột phải", 660, 300, 1160)),
+                block(line("Trái 2 đoạn văn khá dài ở cột trái", 80, 700, 580)),
+                block(line("Phải 2 đoạn văn khá dài ở cột phải", 660, 700, 1160)),
+            ),
+            "p",
+        )
+        assertEquals(listOf("Trái 1", "Trái 2", "Phải 1", "Phải 2"), blocks.map { it.text.take(6) })
+    }
+
+    @Test fun tableDetected() {
+        val rows = (0 until 4).map { r ->
+            val y = 300 + r * 50
+            block(line("STT$r", 100, y, 180), line("Tên $r", 400, y, 520), line("${r * 1000}", 800, y, 900))
+        }
+        val blocks = LayoutAnalyzer.analyze(1240, 1754, rows, "p")
+        val table = blocks.single { it.type == BlockType.TABLE }.table
+        assertNotNull(table)
+        assertEquals(4, table!!.rows)
+        assertEquals(3, table.cols)
+        assertEquals("Tên 2", table.text(2, 1))
+    }
+
+    @Test fun twoColumnProseIsNotTable() {
+        val rows = (0 until 5).map { r ->
+            val y = 300 + r * 45
+            block(line("Đây là một dòng văn bản rất dài ở cột trái số $r", 80, y, 580), line("Đây là một dòng văn bản rất dài ở cột phải số $r", 660, y, 1160))
+        }
+        val blocks = LayoutAnalyzer.analyze(1240, 1754, rows, "p")
+        assertTrue(blocks.none { it.type == BlockType.TABLE })
+    }
+}
+
+class OcrEditorTest {
+    private fun doc(): OcrDocument {
+        val b1 = OcrBlock("a", BlockType.PARAGRAPH, Box(0, 0, 10, 10), "Hợp đồng số 12", "Hợp đồng số 12")
+        val b2 = OcrBlock("b", BlockType.PARAGRAPH, Box(0, 20, 10, 30), "hợp đồng phụ", "hợp đồng phụ")
+        val t = OcrTable(2, 2, listOf(OcrCell(0, 0, "A"), OcrCell(0, 1, "B"), OcrCell(1, 0, "C"), OcrCell(1, 1, "D")))
+        val b3 = OcrBlock("t", BlockType.TABLE, Box(0, 40, 10, 60), "", "", table = t, originalTable = t)
+        return OcrDocument(title = "x", pages = listOf(OcrPage("p1", "", 100, 100, listOf(b1, b2, b3)), OcrPage("p2", "", 100, 100, emptyList())), createdAt = 0, updatedAt = 0)
+    }
+
+    @Test fun replaceAllCaseInsensitive() {
+        val (d, n) = OcrEditor.replaceAll(doc(), "hợp đồng", "HĐ")
+        assertEquals(2, n)
+        assertEquals("HĐ số 12", d.pages[0].blocks[0].text)
+        assertTrue(d.pages[0].blocks[0].edited)
+    }
+
+    @Test fun mergeAndDelete() {
+        val m = OcrEditor.mergeBlocks(doc(), setOf("a", "b"))
+        assertEquals(2, m.pages[0].blocks.size)
+        assertEquals("Hợp đồng số 12\nhợp đồng phụ", m.pages[0].blocks[0].text)
+        val d = OcrEditor.deleteBlocks(m, setOf("t"))
+        assertEquals(1, d.pages[0].blocks.size)
+    }
+
+    @Test fun tableEdits() {
+        var d = OcrEditor.updateCell(doc(), "t", 1, 1, "Đ")
+        assertEquals("Đ", d.pages[0].blocks[2].table!!.text(1, 1))
+        assertTrue(d.pages[0].blocks[2].edited)
+        d = OcrEditor.addTableRow(d, "t", 0)
+        assertEquals(3, d.pages[0].blocks[2].table!!.rows)
+        assertEquals("C", d.pages[0].blocks[2].table!!.text(2, 0))
+        d = OcrEditor.deleteTableColumn(d, "t", 0)
+        assertEquals(1, d.pages[0].blocks[2].table!!.cols)
+        d = OcrEditor.mergeCellRight(OcrEditor.addTableColumn(d, "t", 0), "t", 0, 0)
+        assertEquals(2, d.pages[0].blocks[2].table!!.cell(0, 0)!!.colSpan)
+    }
+
+    @Test fun pages() {
+        val d = OcrEditor.movePage(doc(), 0, 1)
+        assertEquals("p2", d.pages[0].id)
+        assertEquals(1, OcrEditor.deletePage(d, 0).pages.size)
+        assertEquals(1, OcrEditor.deletePage(OcrEditor.deletePage(d, 0), 0).pages.size) // không xóa trang cuối
+    }
+
+    @Test fun undoRedo() {
+        val s = UndoStack<Int>()
+        s.push(1); s.push(2)
+        assertEquals(2, s.undo(3))
+        assertEquals(3, s.redo(2))
+        assertFalse(s.canRedo)
+        assertNull(UndoStack<Int>().undo(0))
+    }
+}

@@ -51,4 +51,4 @@ enum class DocFormat(
 
 enum class PdfKind { UNKNOWN, TEXT, SCANNED, MIXED, ENCRYPTED }
 
-enum class DocSource { IMPORTED, SHARED_COPY }
+enum class DocSource { IMPORTED, SHARED_COPY, SCANNED, EXPORTED }

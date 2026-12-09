@@ -57,6 +57,7 @@ class PdfService @Inject constructor(
                 val fd = ParcelFileDescriptor.open(decrypted, ParcelFileDescriptor.MODE_READ_ONLY)
                 fd to PdfRenderer(fd)
             }
+            if (!password.isNullOrEmpty()) PdfPasswordCache.put(uriString, password)
             val textSourceFile = temps.lastOrNull()
             PdfSession(
                 renderer = renderer,

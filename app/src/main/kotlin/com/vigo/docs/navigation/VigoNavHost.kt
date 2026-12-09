@@ -52,6 +52,11 @@ import androidx.navigation.navArgument
 import com.vigo.docs.OpenRequest
 import com.vigo.docs.core.designsystem.R
 import com.vigo.docs.feature.files.FilesScreen
+import com.vigo.docs.feature.ocr.OcrJobScreen
+import com.vigo.docs.feature.ocr.OcrListScreen
+import com.vigo.docs.feature.ocr.OcrNewScreen
+import com.vigo.docs.feature.ocr.OcrStudioScreen
+import com.vigo.docs.feature.ocr.ScanScreen
 import com.vigo.docs.feature.home.HomeScreen
 import com.vigo.docs.feature.home.OnboardingScreen
 import com.vigo.docs.feature.settings.HistoryScreen
@@ -75,6 +80,15 @@ private object Routes {
         "files?filter=${filter ?: ""}&focus=$focus"
 
     fun viewer(id: Long) = "viewer/$id"
+
+    const val SCAN = "scan"
+    const val OCR_NEW = "ocr/new?doc={doc}"
+    const val OCR_JOB = "ocr/job/{job}"
+    const val OCR_STUDIO = "ocr/studio/{id}"
+    const val OCR_LIST = "ocr/list"
+    fun ocrNew(doc: Long? = null) = "ocr/new?doc=${doc ?: ""}"
+    fun ocrJob(job: String) = "ocr/job/$job"
+    fun ocrStudio(id: Long) = "ocr/studio/$id"
 }
 
 private data class Tab(val route: String, val baseRoute: String, val label: Int, val icon: ImageVector, val selectedIcon: ImageVector)
@@ -95,7 +109,7 @@ private fun NavHostController.navigateTab(route: String, restore: Boolean = true
 }
 
 private fun String?.isTab() = this != null && tabs.any { substringBefore('?') == it.baseRoute }
-private fun String?.isViewer() = this != null && startsWith("viewer")
+private fun String?.isViewer() = this != null && (startsWith("viewer") || startsWith("ocr/studio"))
 
 private const val NAV_MS = 300
 
@@ -197,6 +211,9 @@ fun VigoNavHost(showOnboarding: Boolean, openRequests: Flow<OpenRequest>, import
                         onOpenDocument = { nav.navigate(Routes.viewer(it)) },
                         onOpenLibrary = { focus -> nav.navigateTab(Routes.files(focus = focus), restore = false) },
                         onSeeRecent = { nav.navigateTab(Routes.files(filter = "RECENT"), restore = false) },
+                        onScan = { nav.navigate(Routes.SCAN) },
+                        onOcrImages = { nav.navigate(Routes.ocrNew()) },
+                        onOcrResults = { nav.navigate(Routes.OCR_LIST) },
                     )
                 }
             }
@@ -222,7 +239,42 @@ fun VigoNavHost(showOnboarding: Boolean, openRequests: Flow<OpenRequest>, import
                 )
             }
             composable(Routes.VIEWER, arguments = listOf(navArgument("id") { type = NavType.LongType })) {
-                ViewerScreen(onBack = { if (!nav.popBackStack()) nav.navigate(Routes.HOME) })
+                ViewerScreen(
+                    onBack = { if (!nav.popBackStack()) nav.navigate(Routes.HOME) },
+                    onOcr = { nav.navigate(Routes.ocrNew(it)) },
+                )
+            }
+            composable(Routes.SCAN) {
+                ScanScreen(
+                    onBack = { nav.popBackStack() },
+                    onOpenDocument = { id -> nav.navigate(Routes.viewer(id)) { popUpTo(Routes.SCAN) { inclusive = true } } },
+                    onOcrJob = { job -> nav.navigate(Routes.ocrJob(job)) { popUpTo(Routes.SCAN) { inclusive = true } } },
+                )
+            }
+            composable(Routes.OCR_NEW, arguments = listOf(navArgument("doc") { type = NavType.StringType; nullable = true; defaultValue = null })) {
+                OcrNewScreen(
+                    onBack = { nav.popBackStack() },
+                    onOcrJob = { job -> nav.navigate(Routes.ocrJob(job)) { popUpTo(Routes.OCR_NEW) { inclusive = true } } },
+                )
+            }
+            composable(Routes.OCR_JOB, arguments = listOf(navArgument("job") { type = NavType.StringType })) {
+                OcrJobScreen(
+                    onBack = { nav.popBackStack() },
+                    onDone = { id -> nav.navigate(Routes.ocrStudio(id)) { popUpTo(Routes.OCR_JOB) { inclusive = true } } },
+                )
+            }
+            composable(Routes.OCR_STUDIO, arguments = listOf(navArgument("id") { type = NavType.LongType })) {
+                OcrStudioScreen(
+                    onBack = { nav.popBackStack() },
+                    onOpenDocument = { nav.navigate(Routes.viewer(it)) },
+                )
+            }
+            composable(Routes.OCR_LIST) {
+                OcrListScreen(
+                    onBack = { nav.popBackStack() },
+                    onOpen = { nav.navigate(Routes.ocrStudio(it)) },
+                    onNew = { nav.navigate(Routes.ocrNew()) },
+                )
             }
             composable(Routes.LICENSES) { LicensesScreen(onBack = { nav.popBackStack() }) }
             composable(Routes.PRIVACY) { PrivacyScreen(onBack = { nav.popBackStack() }) }

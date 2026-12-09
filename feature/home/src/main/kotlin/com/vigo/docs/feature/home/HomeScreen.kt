@@ -85,13 +85,22 @@ private object HomeIntro {
     fun consume(): Boolean = (!played).also { played = true }
 }
 
-private data class Tool(val icon: ImageVector, val title: Int, val ready: Boolean, val tint: Color)
+private data class Tool(val icon: ImageVector, val title: Int, val ready: Boolean, val tint: Color, val action: (() -> Unit)? = null)
 
 @Composable
 fun HomeScreen(
     onOpenDocument: (Long) -> Unit,
     onOpenLibrary: (focusSearch: Boolean) -> Unit,
     onSeeRecent: () -> Unit,
+    onScan: () -> Unit = {},
+    onOcrImages: () -> Unit = {},
+    onOcrResults: () -> Unit = {},
+    onPdfTools: () -> Unit = {},
+    onConvert: () -> Unit = {},
+    onAi: () -> Unit = {},
+    pdfToolsReady: Boolean = false,
+    convertReady: Boolean = false,
+    aiReady: Boolean = false,
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
     val recent by viewModel.recent.collectAsStateWithLifecycle()
@@ -115,12 +124,12 @@ fun HomeScreen(
     val primary = MaterialTheme.colorScheme.primary
     val reduced = LocalReducedMotion.current
     val tools = listOf(
-        Tool(Icons.Outlined.FolderOpen, R.string.tool_open, true, primary),
-        Tool(Icons.Outlined.DocumentScanner, R.string.tool_scan, false, Color(0xFF0E9F8E)),
-        Tool(Icons.Outlined.TextSnippet, R.string.tool_ocr, false, Color(0xFF7A4CE0)),
-        Tool(Icons.Outlined.EditNote, R.string.tool_edit_pdf, false, Color(0xFFE5484D)),
-        Tool(Icons.Outlined.SwapHoriz, R.string.tool_convert, false, Color(0xFFF2771A)),
-        Tool(Icons.Outlined.AutoAwesome, R.string.tool_ai, false, Color(0xFF2F6FED)),
+        Tool(Icons.Outlined.FolderOpen, R.string.tool_open, true, primary, pick),
+        Tool(Icons.Outlined.DocumentScanner, R.string.tool_scan, true, Color(0xFF0E9F8E), onScan),
+        Tool(Icons.Outlined.TextSnippet, R.string.tool_ocr, true, Color(0xFF7A4CE0), onOcrImages),
+        Tool(Icons.Outlined.EditNote, R.string.tool_edit_pdf, pdfToolsReady, Color(0xFFE5484D), onPdfTools),
+        Tool(Icons.Outlined.SwapHoriz, R.string.tool_convert, convertReady, Color(0xFFF2771A), onConvert),
+        Tool(Icons.Outlined.AutoAwesome, R.string.tool_ai, aiReady, Color(0xFF2F6FED), onAi),
     )
 
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
@@ -157,7 +166,9 @@ fun HomeScreen(
             }
             item {
                 Column(Modifier.padding(horizontal = 20.dp, vertical = 12.dp)) {
-                    SectionHeader(stringResource(R.string.home_quick_actions), Modifier.staggeredEnter(2, intro))
+                    SectionHeader(stringResource(R.string.home_quick_actions), Modifier.staggeredEnter(2, intro)) {
+                        TextButton(onClick = onOcrResults) { Text(stringResource(R.string.home_ocr_results)) }
+                    }
                     Spacer(Modifier.height(12.dp))
                     tools.chunked(3).forEachIndexed { r, row ->
                         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(bottom = 12.dp)) {
@@ -165,7 +176,7 @@ fun HomeScreen(
                                 ToolTile(
                                     tool = t,
                                     modifier = Modifier.weight(1f).staggeredEnter(3 + r * 3 + c, intro),
-                                    onClick = { if (t.ready) pick() else comingSoon = t.title },
+                                    onClick = { if (t.ready) t.action?.invoke() else comingSoon = t.title },
                                 )
                             }
                         }

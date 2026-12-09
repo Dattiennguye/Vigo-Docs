@@ -60,6 +60,9 @@ dependencies {
     implementation(project(":feature:files"))
     implementation(project(":feature:viewer"))
     implementation(project(":feature:settings"))
+    implementation(project(":feature:ocr"))
+    implementation(project(":services:ocr"))
+    implementation(project(":services:conversion"))
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.appcompat)

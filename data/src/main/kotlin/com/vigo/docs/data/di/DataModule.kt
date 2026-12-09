@@ -5,6 +5,13 @@ import androidx.room.Room
 import com.vigo.docs.data.db.AppDatabase
 import com.vigo.docs.data.db.DocumentDao
 import com.vigo.docs.data.db.HistoryDao
+import com.vigo.docs.data.db.OcrResultDao
+import com.vigo.docs.data.ocr.OcrExporterImpl
+import com.vigo.docs.data.ocr.OcrJobsImpl
+import com.vigo.docs.data.ocr.OcrRepositoryImpl
+import com.vigo.docs.domain.ocr.OcrExporter
+import com.vigo.docs.domain.ocr.OcrJobs
+import com.vigo.docs.domain.ocr.OcrRepository
 import com.vigo.docs.data.repo.DocumentRepositoryImpl
 import com.vigo.docs.data.repo.HistoryRepositoryImpl
 import com.vigo.docs.data.repo.SettingsRepositoryImpl
@@ -25,10 +32,13 @@ object DatabaseModule {
     @Provides
     @Singleton
     fun provideDb(@ApplicationContext context: Context): AppDatabase =
-        Room.databaseBuilder(context, AppDatabase::class.java, "vigo_docs.db").build()
+        Room.databaseBuilder(context, AppDatabase::class.java, "vigo_docs.db")
+            .addMigrations(AppDatabase.MIGRATION_1_2)
+            .build()
 
     @Provides fun documentDao(db: AppDatabase): DocumentDao = db.documentDao()
     @Provides fun historyDao(db: AppDatabase): HistoryDao = db.historyDao()
+    @Provides fun ocrDao(db: AppDatabase): OcrResultDao = db.ocrResultDao()
 }
 
 @Module
@@ -37,4 +47,8 @@ abstract class RepositoryModule {
     @Binds abstract fun documents(impl: DocumentRepositoryImpl): DocumentRepository
     @Binds abstract fun history(impl: HistoryRepositoryImpl): HistoryRepository
     @Binds abstract fun settings(impl: SettingsRepositoryImpl): SettingsRepository
+    @Binds abstract fun ocr(impl: OcrRepositoryImpl): OcrRepository
+    @Binds abstract fun ocrJobs(impl: OcrJobsImpl): OcrJobs
+    @Binds abstract fun exporter(impl: OcrExporterImpl): OcrExporter
+    @Binds abstract fun scans(impl: com.vigo.docs.data.ocr.ScanRepositoryImpl): com.vigo.docs.domain.ocr.ScanRepository
 }

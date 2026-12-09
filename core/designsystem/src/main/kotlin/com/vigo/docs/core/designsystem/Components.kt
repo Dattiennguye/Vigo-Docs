@@ -268,7 +268,12 @@ fun DocumentInfoDialog(doc: Document, onDismiss: () -> Unit) {
         if (doc.format == DocFormat.PDF && kind != null) add(stringResource(R.string.info_pdf_kind) to kind)
         add(
             stringResource(R.string.info_source) to stringResource(
-                if (doc.source == com.vigo.docs.domain.model.DocSource.SHARED_COPY) R.string.source_copy else R.string.source_link,
+                when (doc.source) {
+                    com.vigo.docs.domain.model.DocSource.SHARED_COPY -> R.string.source_copy
+                    com.vigo.docs.domain.model.DocSource.SCANNED -> R.string.source_scanned
+                    com.vigo.docs.domain.model.DocSource.EXPORTED -> R.string.source_exported
+                    com.vigo.docs.domain.model.DocSource.IMPORTED -> R.string.source_link
+                },
             ),
         )
         add(stringResource(R.string.info_added) to dateTime(doc.createdAt))

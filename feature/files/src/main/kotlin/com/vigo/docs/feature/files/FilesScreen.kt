@@ -104,6 +104,8 @@ private fun LibraryFilter.label() = when (this) {
     LibraryFilter.SHEET -> R.string.filter_sheet
     LibraryFilter.SLIDE -> R.string.filter_slide
     LibraryFilter.IMAGE -> R.string.filter_image
+    LibraryFilter.SCANNED -> R.string.filter_scanned
+    LibraryFilter.EXPORTED -> R.string.filter_exported
     LibraryFilter.FAVORITE -> R.string.filter_favorite
     LibraryFilter.TRASH -> R.string.filter_trash
 }

@@ -75,6 +75,8 @@ class DocumentRepositoryImpl @Inject constructor(
                 LibraryFilter.SHEET -> !inTrash && d.format.category == DocCategory.SHEET
                 LibraryFilter.SLIDE -> !inTrash && d.format.category == DocCategory.SLIDE
                 LibraryFilter.IMAGE -> !inTrash && d.format.category == DocCategory.IMAGE
+                LibraryFilter.SCANNED -> !inTrash && d.source == DocSource.SCANNED
+                LibraryFilter.EXPORTED -> !inTrash && d.source == DocSource.EXPORTED
                 LibraryFilter.FAVORITE -> !inTrash && d.isFavorite
             }
             matchesFilter && TextFold.matches(d.name, q.search)
@@ -132,6 +134,22 @@ class DocumentRepositoryImpl @Inject constructor(
             return existing.id
         }
 
+        return insertNew(stored, meta, source, now)
+    }
+
+    override suspend fun registerOwnFile(uri: String, source: DocSource, displayName: String?): Long = withContext(io) {
+        val u = Uri.parse(uri)
+        val now = System.currentTimeMillis()
+        if (u.scheme == "content") {
+            runCatching { resolver.takePersistableUriPermission(u, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+        }
+        dao.findByUri(uri)?.let { dao.markOpened(it.id, now); return@withContext it.id }
+        val meta = probe.meta(u).let { if (displayName != null) it.copy(name = displayName) else it }
+        val id = insertNew(u, meta, source, now)
+        id
+    }
+
+    private suspend fun insertNew(stored: Uri, meta: FileMeta, source: DocSource, now: Long): Long {
         val format = probe.detect(stored, meta)
         val size = if (meta.size >= 0) meta.size else (if (stored.scheme == "file") File(stored.path!!).length() else 0L)
         val id = dao.insert(
@@ -255,9 +273,11 @@ class DocumentRepositoryImpl @Inject constructor(
         items.forEach { e ->
             e.thumbnailPath?.let { File(it).delete() }
             val uri = Uri.parse(e.uri)
-            if (e.source == DocSource.SHARED_COPY.name && uri.scheme == "file") {
-                // Chỉ xóa bản sao nội bộ do VIGO Docs tạo, không bao giờ xóa tệp gốc của người dùng.
-                File(uri.path!!).takeIf { it.parentFile == libraryDir }?.delete()
+            if (uri.scheme == "file") {
+                // Chỉ xóa tệp nằm trong bộ nhớ riêng của VIGO Docs (bản sao, bản quét, tệp xuất),
+                // không bao giờ xóa tệp gốc của người dùng.
+                val f = File(uri.path!!)
+                if (f.canonicalPath.startsWith(context.filesDir.canonicalPath)) f.delete()
             } else if (uri.scheme == "content") {
                 runCatching { resolver.releasePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
             }

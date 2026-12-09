@@ -77,3 +77,21 @@ interface HistoryDao {
     @Query("DELETE FROM history WHERE id NOT IN (SELECT id FROM history ORDER BY created_at DESC LIMIT :keep)")
     suspend fun trim(keep: Int)
 }
+
+@Dao
+interface OcrResultDao {
+    @Query("SELECT * FROM ocr_results ORDER BY updated_at DESC")
+    fun observeAll(): Flow<List<OcrResultEntity>>
+
+    @Query("SELECT * FROM ocr_results WHERE id = :id")
+    suspend fun get(id: Long): OcrResultEntity?
+
+    @Insert
+    suspend fun insert(e: OcrResultEntity): Long
+
+    @Update
+    suspend fun update(e: OcrResultEntity)
+
+    @Query("DELETE FROM ocr_results WHERE id = :id")
+    suspend fun delete(id: Long)
+}

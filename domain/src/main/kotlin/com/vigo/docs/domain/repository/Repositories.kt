@@ -1,6 +1,7 @@
 package com.vigo.docs.domain.repository
 
 import com.vigo.docs.domain.model.AppSettings
+import com.vigo.docs.domain.model.DocSource
 import com.vigo.docs.domain.model.Document
 import com.vigo.docs.domain.model.HistoryAction
 import com.vigo.docs.domain.model.HistoryEntry
@@ -19,6 +20,9 @@ interface DocumentRepository {
 
     /** Nhập tài liệu từ URI (SAF / chia sẻ). Không bao giờ sửa tệp gốc. */
     suspend fun importUris(uris: List<String>): ImportResult
+
+    /** Đăng ký tệp do chính VIGO Docs tạo ra (bản quét, tệp xuất, tệp chuyển đổi). */
+    suspend fun registerOwnFile(uri: String, source: DocSource, displayName: String? = null): Long
 
     suspend fun markOpened(id: Long)
     suspend fun updateLastPage(id: Long, page: Int)

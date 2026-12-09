@@ -34,3 +34,17 @@ data class HistoryEntity(
     val action: String,
     @ColumnInfo(name = "created_at") val createdAt: Long,
 )
+
+/** Chỉ mục kết quả OCR. Nội dung đầy đủ lưu ở tệp JSON riêng ([jsonPath]), tách biệt tệp gốc. */
+@Entity(tableName = "ocr_results")
+data class OcrResultEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val title: String,
+    @ColumnInfo(name = "source_document_id") val sourceDocumentId: Long?,
+    @ColumnInfo(name = "json_path") val jsonPath: String,
+    @ColumnInfo(name = "page_count") val pageCount: Int,
+    val confidence: Float,
+    @ColumnInfo(name = "thumbnail_path") val thumbnailPath: String?,
+    @ColumnInfo(name = "created_at") val createdAt: Long,
+    @ColumnInfo(name = "updated_at") val updatedAt: Long,
+)

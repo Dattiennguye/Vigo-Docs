@@ -26,6 +26,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.outlined.DocumentScanner
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Lock
@@ -82,7 +83,12 @@ import com.vigo.docs.domain.model.DocCategory
 import com.vigo.docs.domain.model.Document
 
 @Composable
-fun ViewerScreen(onBack: () -> Unit, viewModel: ViewerViewModel = hiltViewModel()) {
+fun ViewerScreen(
+    onBack: () -> Unit,
+    onOcr: (Long) -> Unit = {},
+    extraTools: @Composable (Document) -> Unit = {},
+    viewModel: ViewerViewModel = hiltViewModel(),
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val live by viewModel.document.collectAsStateWithLifecycle()
 
@@ -90,9 +96,9 @@ fun ViewerScreen(onBack: () -> Unit, viewModel: ViewerViewModel = hiltViewModel(
         ViewerState.Loading -> Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background), contentAlignment = Alignment.Center) {
             ScanningPaper(width = 96.dp)
         }
-        is ViewerState.Pdf -> PdfViewer(s, live ?: s.doc, viewModel, onBack)
+        is ViewerState.Pdf -> PdfViewer(s, live ?: s.doc, viewModel, onBack, onOcr, extraTools)
         is ViewerState.NeedPassword -> SimpleScaffold(s.doc, onBack) { PasswordContent(s.wrong, viewModel::submitPassword) }
-        is ViewerState.Image -> SimpleScaffold(live ?: s.doc, onBack) { ImageContent(s.doc) }
+        is ViewerState.Image -> SimpleScaffold(live ?: s.doc, onBack, onOcr = { onOcr(s.doc.id) }) { ImageContent(s.doc) }
         is ViewerState.Text -> SimpleScaffold(live ?: s.doc, onBack) { TextContent(s) }
         is ViewerState.Csv -> SimpleScaffold(live ?: s.doc, onBack) { CsvContent(s) }
         is ViewerState.External -> SimpleScaffold(live ?: s.doc, onBack) { ExternalContent(live ?: s.doc) }
@@ -110,7 +116,7 @@ fun ViewerScreen(onBack: () -> Unit, viewModel: ViewerViewModel = hiltViewModel(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun SimpleScaffold(doc: Document?, onBack: () -> Unit, content: @Composable () -> Unit) {
+private fun SimpleScaffold(doc: Document?, onBack: () -> Unit, onOcr: (() -> Unit)? = null, content: @Composable () -> Unit) {
     val context = LocalContext.current
     var showInfo by remember { mutableStateOf(false) }
     Scaffold(
@@ -120,6 +126,9 @@ private fun SimpleScaffold(doc: Document?, onBack: () -> Unit, content: @Composa
                 navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.action_back)) } },
                 actions = {
                     if (doc != null) {
+                        if (onOcr != null) {
+                            IconButton(onClick = onOcr) { Icon(Icons.Outlined.DocumentScanner, stringResource(R.string.action_ocr)) }
+                        }
                         IconButton(onClick = { ExternalActions.share(context, listOf(doc.uri to doc.mimeType)) }) {
                             Icon(Icons.Outlined.Share, stringResource(R.string.action_share))
                         }

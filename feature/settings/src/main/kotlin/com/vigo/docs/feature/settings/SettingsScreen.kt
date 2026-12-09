@@ -227,6 +227,11 @@ private fun HistoryAction.label() = when (this) {
     HistoryAction.TRASH -> R.string.hist_trash
     HistoryAction.RESTORE -> R.string.hist_restore
     HistoryAction.REMOVE -> R.string.hist_remove
+    HistoryAction.SCAN -> R.string.hist_scan
+    HistoryAction.OCR -> R.string.hist_ocr
+    HistoryAction.EXPORT -> R.string.hist_export
+    HistoryAction.CONVERT -> R.string.hist_convert
+    HistoryAction.PDF_EDIT -> R.string.hist_pdf_edit
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -285,6 +290,9 @@ private val licenses = listOf(
     License("Coil", "Apache License 2.0", "Hiển thị ảnh"),
     License("PdfBox-Android (Apache PDFBox)", "Apache License 2.0", "Đọc lớp chữ PDF, mở PDF có mật khẩu"),
     License("Android PdfRenderer (PDFium)", "BSD-3-Clause (một phần Android)", "Hiển thị trang PDF"),
+    License("Google ML Kit Text Recognition v2", "Điều khoản ML Kit của Google (miễn phí)", "Nhận dạng chữ trên thiết bị"),
+    License("Google ML Kit Document Scanner", "Điều khoản ML Kit của Google (miễn phí)", "Quét tài liệu bằng camera"),
+    License("DejaVu Sans", "Bitstream Vera / DejaVu License (tự do)", "Font nhúng cho lớp chữ PDF tiếng Việt"),
 )
 
 @OptIn(ExperimentalMaterial3Api::class)

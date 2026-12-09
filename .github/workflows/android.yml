@@ -31,7 +31,7 @@ jobs:
           gradle-version: "8.14.3"
 
       - name: Unit tests
-        run: gradle :domain:test --stacktrace
+        run: gradle :domain:test :services:conversion:testDebugUnitTest --stacktrace
 
       - name: Build core libraries
         run: gradle :data:assembleDebug --stacktrace

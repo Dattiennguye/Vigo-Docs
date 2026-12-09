@@ -126,6 +126,8 @@ internal fun PdfViewer(
     doc: Document,
     viewModel: ViewerViewModel,
     onBack: () -> Unit,
+    onOcr: (Long) -> Unit,
+    extraTools: @Composable (Document) -> Unit,
 ) {
     val session = state.session
     val sizes = session.pageSizes
@@ -173,9 +175,15 @@ internal fun PdfViewer(
                         if (state.kind != PdfKind.SCANNED) {
                             IconButton(onClick = { showSearch = true }) { Icon(Icons.Outlined.Search, stringResource(R.string.action_search)) }
                         }
+                        extraTools(doc)
                         Box {
                             IconButton(onClick = { menu = true }) { Icon(Icons.Outlined.MoreVert, stringResource(R.string.action_more)) }
                             DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                                DropdownMenuItem(
+                                    leadingIcon = { Icon(Icons.Outlined.DocumentScanner, null) },
+                                    text = { Text(stringResource(R.string.action_ocr)) },
+                                    onClick = { menu = false; onOcr(doc.id) },
+                                )
                                 DropdownMenuItem(
                                     leadingIcon = { Icon(Icons.Outlined.Pages, null) },
                                     text = { Text(stringResource(R.string.action_go_to_page)) },
@@ -220,7 +228,7 @@ internal fun PdfViewer(
                     colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.97f)),
                 )
                 if (!bannerDismissed && (state.kind == PdfKind.SCANNED || state.kind == PdfKind.MIXED)) {
-                    ScanBanner(scanned = state.kind == PdfKind.SCANNED) { bannerDismissed = true }
+                    ScanBanner(scanned = state.kind == PdfKind.SCANNED, onOcr = { onOcr(doc.id) }) { bannerDismissed = true }
                 }
             }
         }
@@ -375,7 +383,7 @@ private fun PdfPage(index: Int, aspect: Float, widthPx: Int, night: Boolean, vie
 }
 
 @Composable
-private fun ScanBanner(scanned: Boolean, onDismiss: () -> Unit) {
+private fun ScanBanner(scanned: Boolean, onOcr: () -> Unit, onDismiss: () -> Unit) {
     Surface(
         color = MaterialTheme.colorScheme.secondaryContainer,
         shape = RoundedCornerShape(14.dp),
@@ -390,6 +398,7 @@ private fun ScanBanner(scanned: Boolean, onDismiss: () -> Unit) {
                 color = MaterialTheme.colorScheme.onSecondaryContainer,
                 modifier = Modifier.weight(1f),
             )
+            TextButton(onClick = onOcr) { Text(stringResource(R.string.action_ocr_short)) }
             IconButton(onClick = onDismiss) { Icon(Icons.Outlined.Close, stringResource(R.string.action_close)) }
         }
     }

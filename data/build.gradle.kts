@@ -13,6 +13,8 @@ dependencies {
     implementation(project(":domain"))
     implementation(project(":core:common"))
     implementation(project(":services:pdf"))
+    implementation(project(":services:ocr"))
+    implementation(project(":services:conversion"))
     implementation(libs.androidx.core.ktx)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.androidx.room.runtime)

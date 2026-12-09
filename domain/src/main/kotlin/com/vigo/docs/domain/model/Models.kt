@@ -22,7 +22,7 @@ data class Document(
     val isInTrash: Boolean get() = deletedAt != null
 }
 
-enum class LibraryFilter { RECENT, ALL, PDF, DOCUMENT, SHEET, SLIDE, IMAGE, FAVORITE, TRASH }
+enum class LibraryFilter { RECENT, ALL, PDF, DOCUMENT, SHEET, SLIDE, IMAGE, SCANNED, EXPORTED, FAVORITE, TRASH }
 
 enum class SortOrder { RECENT_OPENED, NAME, DATE_ADDED, SIZE }
 
@@ -32,7 +32,7 @@ data class LibraryQuery(
     val sort: SortOrder = SortOrder.RECENT_OPENED,
 )
 
-enum class HistoryAction { IMPORT, OPEN, RENAME, FAVORITE, UNFAVORITE, TRASH, RESTORE, REMOVE }
+enum class HistoryAction { IMPORT, OPEN, RENAME, FAVORITE, UNFAVORITE, TRASH, RESTORE, REMOVE, SCAN, OCR, EXPORT, CONVERT, PDF_EDIT }
 
 data class HistoryEntry(
     val id: Long,
