@@ -17,6 +17,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.outlined.Animation
 import androidx.compose.material.icons.outlined.CleaningServices
 import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.DeleteSweep
@@ -55,6 +56,7 @@ import com.vigo.docs.core.designsystem.R
 import com.vigo.docs.core.designsystem.dateTime
 import com.vigo.docs.core.designsystem.formatSize
 import com.vigo.docs.domain.model.HistoryAction
+import com.vigo.docs.domain.model.MotionPreference
 import com.vigo.docs.domain.model.ThemeMode
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -69,6 +71,7 @@ fun SettingsScreen(
     val context = LocalContext.current
     var themeDialog by remember { mutableStateOf(false) }
     var langDialog by remember { mutableStateOf(false) }
+    var motionDialog by remember { mutableStateOf(false) }
     var confirmHistory by remember { mutableStateOf(false) }
     val version = remember {
         runCatching { context.packageManager.getPackageInfo(context.packageName, PackageManager.GET_META_DATA).versionName }.getOrNull() ?: ""
@@ -89,6 +92,14 @@ fun SettingsScreen(
         },
     )
 
+    val motionLabel = stringResource(
+        when (s.motion) {
+            MotionPreference.AUTO -> R.string.motion_auto
+            MotionPreference.FULL -> R.string.motion_full
+            MotionPreference.REDUCED -> R.string.motion_reduced
+        },
+    )
+
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
@@ -102,6 +113,7 @@ fun SettingsScreen(
             Group(stringResource(R.string.settings_appearance)) {
                 SettingRow(Icons.Outlined.DarkMode, stringResource(R.string.settings_theme), themeLabel) { themeDialog = true }
                 SettingRow(Icons.Outlined.Language, stringResource(R.string.settings_language), langLabel) { langDialog = true }
+                SettingRow(Icons.Outlined.Animation, stringResource(R.string.settings_motion), motionLabel) { motionDialog = true }
             }
             Group(stringResource(R.string.settings_data)) {
                 SettingRow(Icons.Outlined.CleaningServices, stringResource(R.string.settings_clear_cache), formatSize(cache)) { viewModel.clearCache() }
@@ -136,6 +148,18 @@ fun SettingsScreen(
             selected = viewModel.language,
             onDismiss = { langDialog = false },
         ) { langDialog = false; viewModel.setLanguage(it) }
+    }
+    if (motionDialog) {
+        ChoiceDialog(
+            title = stringResource(R.string.settings_motion),
+            options = listOf(
+                MotionPreference.AUTO to R.string.motion_auto,
+                MotionPreference.FULL to R.string.motion_full,
+                MotionPreference.REDUCED to R.string.motion_reduced,
+            ),
+            selected = s.motion,
+            onDismiss = { motionDialog = false },
+        ) { viewModel.setMotion(it); motionDialog = false }
     }
     if (confirmHistory) {
         AlertDialog(

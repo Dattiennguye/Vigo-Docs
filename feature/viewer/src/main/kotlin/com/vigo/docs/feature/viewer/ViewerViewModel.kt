@@ -8,6 +8,7 @@ import android.util.LruCache
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.vigo.docs.core.common.DevicePerformance
 import com.vigo.docs.core.common.SafeLog
 import com.vigo.docs.core.designsystem.R
 import com.vigo.docs.domain.model.DocFormat
@@ -80,7 +81,12 @@ class ViewerViewModel @Inject constructor(
     private var savePageJob: Job? = null
 
     /** Cache bitmap theo dung lượng (~1/8 RAM ứng dụng). */
-    private val cache = object : LruCache<String, Bitmap>((Runtime.getRuntime().maxMemory() / 1024 / 8).toInt()) {
+    private val lowEnd = DevicePerformance.isLowEnd(context)
+
+    /** Máy yếu: render tối đa 1600 px và cache ít hơn để tránh giật / thiếu RAM. */
+    private val maxRenderWidth = if (lowEnd) 1600 else PdfSession.MAX_WIDTH_PX
+
+    private val cache = object : LruCache<String, Bitmap>((Runtime.getRuntime().maxMemory() / 1024 / if (lowEnd) 12 else 8).toInt()) {
         override fun sizeOf(key: String, value: Bitmap) = value.byteCount / 1024
     }
 
@@ -170,7 +176,7 @@ class ViewerViewModel @Inject constructor(
 
     suspend fun renderPage(index: Int, widthPx: Int): Bitmap? {
         val s = session ?: return null
-        val bucket = ((widthPx + 199) / 200 * 200).coerceIn(200, PdfSession.MAX_WIDTH_PX)
+        val bucket = ((widthPx + 199) / 200 * 200).coerceIn(200, maxRenderWidth)
         val key = "$index@$bucket"
         cache.get(key)?.let { return it }
         return try {

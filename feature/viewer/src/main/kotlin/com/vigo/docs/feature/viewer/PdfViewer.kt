@@ -102,6 +102,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vigo.docs.core.common.ExternalActions
 import com.vigo.docs.core.designsystem.DocumentInfoDialog
 import com.vigo.docs.core.designsystem.R
+import com.vigo.docs.core.designsystem.fadeInOnce
+import com.vigo.docs.core.designsystem.scanEffect
 import com.vigo.docs.domain.model.Document
 import com.vigo.docs.domain.model.PdfKind
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -352,15 +354,22 @@ private fun PdfPage(index: Int, aspect: Float, widthPx: Int, night: Boolean, vie
     ) {
         val b = bitmap
         if (b != null) {
+            // Lần đầu hiện trang: mờ dần vào; các lần render nét hơn sau đó thay ngay, không nháy.
+            val firstShown = remember(index) { b }
             Image(
                 bitmap = b.asImageBitmap(),
                 contentDescription = null,
                 contentScale = ContentScale.FillBounds,
                 colorFilter = if (night) ColorFilter.colorMatrix(InvertMatrix) else null,
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier.fillMaxSize().fadeInOnce(firstShown.generationId to index),
             )
         } else {
-            CircularProgressIndicator(Modifier.size(28.dp), strokeWidth = 2.dp)
+            Box(Modifier.fillMaxSize().scanEffect(color = MaterialTheme.colorScheme.primary.copy(alpha = 0.7f)))
+            Text(
+                "${index + 1}",
+                style = MaterialTheme.typography.titleLarge,
+                color = MaterialTheme.colorScheme.outline,
+            )
         }
     }
 }

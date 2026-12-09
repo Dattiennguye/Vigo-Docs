@@ -36,28 +36,39 @@ jobs:
       - name: Build core libraries
         run: gradle :data:assembleDebug --stacktrace
 
-      - name: Build debug APK
-        run: gradle :app:assembleDebug --stacktrace
+      - name: Build APKs (debug + release tối ưu)
+        run: gradle :app:assembleDebug :app:assembleRelease --stacktrace
 
-      - name: Rename APK
+      - name: Collect APKs
         run: |
           mkdir -p out
+          cp app/build/outputs/apk/release/app-release.apk "out/VIGO-Docs-${{ github.run_number }}-release.apk"
           cp app/build/outputs/apk/debug/app-debug.apk "out/VIGO-Docs-${{ github.run_number }}-debug.apk"
 
-      - name: Upload APK
+      - name: Upload APKs
         uses: actions/upload-artifact@v4
         with:
-          name: VIGO-Docs-debug-${{ github.run_number }}
+          name: VIGO-Docs-${{ github.run_number }}
           path: out/*.apk
           retention-days: 30
+
+      - name: Remove previous rolling release
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release delete latest-debug --yes --cleanup-tag || true
 
       - name: Publish rolling release
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: latest-debug
-          name: "VIGO Docs – bản debug mới nhất"
+          name: "VIGO Docs – bản mới nhất (#${{ github.run_number }})"
           prerelease: true
           make_latest: false
-          body: "Bản build debug tự động từ commit ${{ github.sha }} (run #${{ github.run_number }})."
+          body: |
+            Bản build tự động từ commit ${{ github.sha }}.
+            • **VIGO-Docs-…-release.apk** — bản tối ưu, chạy mượt nhất → dùng bản này để trải nghiệm / kiểm thử.
+            • **VIGO-Docs-…-debug.apk** — bản gỡ lỗi (chậm hơn), chỉ dùng khi cần báo lỗi chi tiết.
+            Hai bản cùng chữ ký nên cài đè lên nhau được.
           files: out/*.apk

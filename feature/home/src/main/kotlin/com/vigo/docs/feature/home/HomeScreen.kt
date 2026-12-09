@@ -1,6 +1,24 @@
 package com.vigo.docs.feature.home
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.VisibilityThreshold
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.material3.ripple
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.IntOffset
+import com.vigo.docs.core.designsystem.LocalReducedMotion
+import com.vigo.docs.core.designsystem.ProcessingOverlay
+import com.vigo.docs.core.designsystem.VigoMotion
+import com.vigo.docs.core.designsystem.pressScale
+import com.vigo.docs.core.designsystem.staggeredEnter
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -61,6 +79,12 @@ import com.vigo.docs.core.designsystem.R
 import com.vigo.docs.core.designsystem.SectionHeader
 import com.vigo.docs.core.designsystem.rememberDocumentPicker
 
+/** Hiệu ứng mở đầu chỉ chạy lần đầu vào Trang chủ trong mỗi lần mở app. */
+private object HomeIntro {
+    private var played = false
+    fun consume(): Boolean = (!played).also { played = true }
+}
+
 private data class Tool(val icon: ImageVector, val title: Int, val ready: Boolean, val tint: Color)
 
 @Composable
@@ -76,6 +100,7 @@ fun HomeScreen(
     val context = LocalContext.current
     val pick = rememberDocumentPicker { viewModel.import(it) }
     var comingSoon by rememberSaveable { mutableStateOf<Int?>(null) }
+    val intro = remember { HomeIntro.consume() }
 
     LaunchedEffect(Unit) {
         viewModel.events.collect { e ->
@@ -88,6 +113,7 @@ fun HomeScreen(
     }
 
     val primary = MaterialTheme.colorScheme.primary
+    val reduced = LocalReducedMotion.current
     val tools = listOf(
         Tool(Icons.Outlined.FolderOpen, R.string.tool_open, true, primary),
         Tool(Icons.Outlined.DocumentScanner, R.string.tool_scan, false, Color(0xFF0E9F8E)),
@@ -101,12 +127,13 @@ fun HomeScreen(
         LazyColumn(contentPadding = PaddingValues(bottom = 24.dp)) {
             item {
                 Column(Modifier.padding(horizontal = 20.dp).padding(top = 20.dp, bottom = 8.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(
-                            Modifier.size(36.dp).clip(RoundedCornerShape(10.dp)).background(primary),
-                            contentAlignment = Alignment.Center,
-                        ) { Text("V", color = MaterialTheme.colorScheme.onPrimary, fontWeight = FontWeight.Black, fontSize = 20.sp) }
-                        Spacer(Modifier.width(10.dp))
+                    Row(Modifier.staggeredEnter(0, intro), verticalAlignment = Alignment.CenterVertically) {
+                        Image(
+                            painter = painterResource(R.drawable.vigo_logo),
+                            contentDescription = null,
+                            modifier = Modifier.size(40.dp),
+                        )
+                        Spacer(Modifier.width(12.dp))
                         Column {
                             Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleLarge)
                             Text(stringResource(R.string.home_tagline), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -118,7 +145,7 @@ fun HomeScreen(
                         color = MaterialTheme.colorScheme.surface,
                         tonalElevation = 0.dp,
                         shadowElevation = 1.dp,
-                        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(50)).clickable { onOpenLibrary(true) },
+                        modifier = Modifier.staggeredEnter(1, intro).fillMaxWidth().clip(RoundedCornerShape(50)).clickable { onOpenLibrary(true) },
                     ) {
                         Row(Modifier.padding(horizontal = 18.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Outlined.Search, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -130,14 +157,14 @@ fun HomeScreen(
             }
             item {
                 Column(Modifier.padding(horizontal = 20.dp, vertical = 12.dp)) {
-                    SectionHeader(stringResource(R.string.home_quick_actions))
+                    SectionHeader(stringResource(R.string.home_quick_actions), Modifier.staggeredEnter(2, intro))
                     Spacer(Modifier.height(12.dp))
-                    tools.chunked(3).forEach { row ->
+                    tools.chunked(3).forEachIndexed { r, row ->
                         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(bottom = 12.dp)) {
-                            row.forEach { t ->
+                            row.forEachIndexed { c, t ->
                                 ToolTile(
                                     tool = t,
-                                    modifier = Modifier.weight(1f),
+                                    modifier = Modifier.weight(1f).staggeredEnter(3 + r * 3 + c, intro),
                                     onClick = { if (t.ready) pick() else comingSoon = t.title },
                                 )
                             }
@@ -148,7 +175,7 @@ fun HomeScreen(
             item {
                 SectionHeader(
                     stringResource(R.string.home_recent),
-                    modifier = Modifier.padding(start = 20.dp, end = 8.dp, top = 4.dp, bottom = 4.dp),
+                    modifier = Modifier.staggeredEnter(9, intro).padding(start = 20.dp, end = 8.dp, top = 4.dp, bottom = 4.dp),
                 ) {
                     if (!recent.isNullOrEmpty()) TextButton(onClick = onSeeRecent) { Text(stringResource(R.string.action_see_all)) }
                 }
@@ -165,16 +192,25 @@ fun HomeScreen(
                     )
                 }
             } else if (list != null) {
-                items(list, key = { it.id }) { doc ->
+                itemsIndexed(list, key = { _, d -> d.id }) { i, doc ->
                     DocumentRow(
                         doc = doc,
                         onClick = { onOpenDocument(doc.id) },
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 3.dp),
+                        modifier = Modifier
+                            .animateItem(
+                                fadeInSpec = if (reduced) null else tween(VigoMotion.MEDIUM),
+                                placementSpec = if (reduced) null else spring(stiffness = Spring.StiffnessMediumLow, visibilityThreshold = IntOffset.VisibilityThreshold),
+                                fadeOutSpec = if (reduced) null else tween(VigoMotion.SHORT),
+                            )
+                            .staggeredEnter(10 + i.coerceAtMost(6), intro)
+                            .padding(horizontal = 12.dp, vertical = 3.dp),
                     )
                 }
             }
         }
-        if (importing) LinearProgressIndicator(Modifier.fillMaxWidth().align(Alignment.TopCenter))
+        AnimatedVisibility(importing, enter = fadeIn(), exit = fadeOut()) {
+            ProcessingOverlay(stringResource(R.string.processing_title), stringResource(R.string.processing_body))
+        }
         SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter))
     }
 
@@ -183,11 +219,16 @@ fun HomeScreen(
 
 @Composable
 private fun ToolTile(tool: Tool, modifier: Modifier, onClick: () -> Unit) {
+    val interaction = remember { MutableInteractionSource() }
     Surface(
         shape = MaterialTheme.shapes.medium,
         color = MaterialTheme.colorScheme.surface,
         shadowElevation = 1.dp,
-        modifier = modifier.aspectRatio(1f).clip(MaterialTheme.shapes.medium).clickable(onClick = onClick),
+        modifier = modifier
+            .aspectRatio(1f)
+            .pressScale(interaction, 0.93f)
+            .clip(MaterialTheme.shapes.medium)
+            .clickable(interactionSource = interaction, indication = ripple(), onClick = onClick),
     ) {
         Box(Modifier.fillMaxSize().padding(10.dp)) {
             if (!tool.ready) {

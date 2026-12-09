@@ -8,7 +8,9 @@ import com.vigo.docs.domain.repository.DocumentRepository
 import com.vigo.docs.domain.repository.SettingsRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
@@ -30,6 +32,9 @@ class MainViewModel @Inject constructor(
 
     val settings: StateFlow<AppSettings?> = settings.settings.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
+    private val _importing = MutableStateFlow(false)
+    val importing: StateFlow<Boolean> = _importing.asStateFlow()
+
     private val _open = Channel<OpenRequest>(Channel.BUFFERED)
     val openRequests = _open.receiveAsFlow()
 
@@ -42,7 +47,12 @@ class MainViewModel @Inject constructor(
     fun importExternal(uris: List<Uri>) {
         if (uris.isEmpty()) return
         viewModelScope.launch {
-            val r = documents.importUris(uris.map { it.toString() })
+            _importing.value = true
+            val r = try {
+                documents.importUris(uris.map { it.toString() })
+            } finally {
+                _importing.value = false
+            }
             _open.send(
                 when {
                     r.documentIds.size == 1 -> OpenRequest.Document(r.documentIds.first())

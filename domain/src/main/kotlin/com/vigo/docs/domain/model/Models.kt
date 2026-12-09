@@ -44,10 +44,14 @@ data class HistoryEntry(
 
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
 
+/** AUTO: tự giảm hiệu ứng trên máy yếu hoặc khi người dùng tắt hoạt ảnh trong cài đặt Android. */
+enum class MotionPreference { AUTO, FULL, REDUCED }
+
 data class AppSettings(
     val theme: ThemeMode = ThemeMode.SYSTEM,
     val onboardingDone: Boolean = false,
     val pdfNightMode: Boolean = false,
+    val motion: MotionPreference = MotionPreference.AUTO,
 )
 
 data class ImportResult(

@@ -2,5 +2,6 @@
 <resources>
     <color name="vigo_indigo">#3346D3</color>
     <color name="window_bg">#F6F7FB</color>
-    <color name="splash_bg">#FFFFFF</color>
+    <color name="splash_bg">#141850</color>
+    <color name="ic_launcher_background">#1B2370</color>
 </resources>

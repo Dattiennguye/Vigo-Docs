@@ -76,6 +76,7 @@ import com.vigo.docs.core.designsystem.DocumentInfoDialog
 import com.vigo.docs.core.designsystem.DocumentThumb
 import com.vigo.docs.core.designsystem.FormatBadge
 import com.vigo.docs.core.designsystem.R
+import com.vigo.docs.core.designsystem.ScanningPaper
 import com.vigo.docs.core.designsystem.formatSize
 import com.vigo.docs.domain.model.DocCategory
 import com.vigo.docs.domain.model.Document
@@ -87,7 +88,7 @@ fun ViewerScreen(onBack: () -> Unit, viewModel: ViewerViewModel = hiltViewModel(
 
     when (val s = state) {
         ViewerState.Loading -> Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background), contentAlignment = Alignment.Center) {
-            CircularProgressIndicator()
+            ScanningPaper(width = 96.dp)
         }
         is ViewerState.Pdf -> PdfViewer(s, live ?: s.doc, viewModel, onBack)
         is ViewerState.NeedPassword -> SimpleScaffold(s.doc, onBack) { PasswordContent(s.wrong, viewModel::submitPassword) }

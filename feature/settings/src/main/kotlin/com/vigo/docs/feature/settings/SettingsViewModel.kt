@@ -7,6 +7,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.vigo.docs.domain.model.AppSettings
 import com.vigo.docs.domain.model.HistoryEntry
+import com.vigo.docs.domain.model.MotionPreference
 import com.vigo.docs.domain.model.ThemeMode
 import com.vigo.docs.domain.repository.HistoryRepository
 import com.vigo.docs.domain.repository.SettingsRepository
@@ -50,6 +51,7 @@ class SettingsViewModel @Inject constructor(
     init { refreshCache() }
 
     fun setTheme(mode: ThemeMode) = viewModelScope.launch { settings.setTheme(mode) }
+    fun setMotion(pref: MotionPreference) = viewModelScope.launch { settings.setMotion(pref) }
 
     fun setLanguage(lang: AppLanguage) {
         AppCompatDelegate.setApplicationLocales(

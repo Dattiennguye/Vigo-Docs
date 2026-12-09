@@ -147,4 +147,10 @@
     <string name="hist_restore">Restored</string>
     <string name="hist_remove">Removed from library</string>
     <string name="privacy_body">VIGO Docs – Privacy policy (P0 build)\n\n1. On-device processing: reading, displaying and searching documents happens on your phone. This version has no Internet permission and never sends your documents anywhere.\n\n2. File access: VIGO Docs only reads files you pick or share through Android’s file picker. It does not request access to your whole storage.\n\n3. Originals are never modified: renaming, favorites and trash apply only inside the VIGO Docs library.\n\n4. Data stored in the app: the document list, thumbnails, history and copies of files received from other apps. You can clear them in Settings or by uninstalling.\n\n5. PDF passwords are used only to open the document in the current session and are never stored.\n\n6. When cloud AI/OCR features arrive, the app will ask for your consent before sending any document to a server.</string>
+    <string name="processing_title">Analyzing document…</string>
+    <string name="processing_body">Detecting format · creating preview</string>
+    <string name="settings_motion">Motion effects</string>
+    <string name="motion_auto">Automatic (reduced on low-end phones)</string>
+    <string name="motion_full">Full</string>
+    <string name="motion_reduced">Reduced</string>
 </resources>

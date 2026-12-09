@@ -1,6 +1,23 @@
 package com.vigo.docs.feature.files
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.VisibilityThreshold
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.ui.unit.IntOffset
+import com.vigo.docs.core.designsystem.LocalReducedMotion
+import com.vigo.docs.core.designsystem.ProcessingOverlay
+import com.vigo.docs.core.designsystem.VigoMotion
+import com.vigo.docs.core.designsystem.pressScale
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -121,6 +138,7 @@ fun FilesScreen(
     var openWithFailed by rememberSaveable { mutableStateOf(false) }
 
     val inTrash = query.filter == LibraryFilter.TRASH
+    val reduced = LocalReducedMotion.current
     val selecting = selection.isNotEmpty()
     BackHandler(enabled = selecting) { viewModel.clearSelection() }
 
@@ -144,7 +162,12 @@ fun FilesScreen(
         containerColor = MaterialTheme.colorScheme.background,
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
-            if (selecting) {
+          AnimatedContent(
+            targetState = selecting,
+            transitionSpec = { fadeIn(tween(VigoMotion.SHORT)) togetherWith fadeOut(tween(120)) },
+            label = "topBar",
+          ) { selectingBar ->
+            if (selectingBar) {
                 TopAppBar(
                     title = { Text(stringResource(R.string.selected_n, selection.size)) },
                     navigationIcon = { IconButton(onClick = viewModel::clearSelection) { Icon(Icons.Outlined.Close, stringResource(R.string.action_close)) } },
@@ -185,10 +208,18 @@ fun FilesScreen(
                     colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
                 )
             }
+          }
         },
         floatingActionButton = {
-            if (!selecting && !inTrash) {
+            AnimatedVisibility(
+                visible = !selecting && !inTrash,
+                enter = scaleIn(spring(dampingRatio = 0.6f)) + fadeIn(),
+                exit = scaleOut() + fadeOut(),
+            ) {
+                val fabInteraction = remember { MutableInteractionSource() }
                 ExtendedFloatingActionButton(
+                    interactionSource = fabInteraction,
+                    modifier = Modifier.pressScale(fabInteraction),
                     onClick = pick,
                     icon = { Icon(Icons.Outlined.Add, null) },
                     text = { Text(stringResource(R.string.tool_open)) },
@@ -197,7 +228,6 @@ fun FilesScreen(
         },
     ) { padding ->
         Column(Modifier.padding(padding).fillMaxSize()) {
-            if (importing) LinearProgressIndicator(Modifier.fillMaxWidth())
             OutlinedTextField(
                 value = query.search,
                 onValueChange = viewModel::setSearch,
@@ -246,7 +276,13 @@ fun FilesScreen(
                             selected = doc.id in selection,
                             onClick = { if (selecting) viewModel.toggleSelect(doc.id) else if (!inTrash) onOpenDocument(doc.id) else viewModel.toggleSelect(doc.id) },
                             onLongClick = { viewModel.toggleSelect(doc.id) },
-                            modifier = Modifier.padding(vertical = 3.dp),
+                            modifier = Modifier
+                                .animateItem(
+                                    fadeInSpec = if (reduced) null else tween(VigoMotion.MEDIUM),
+                                    placementSpec = if (reduced) null else spring(stiffness = Spring.StiffnessMediumLow, visibilityThreshold = IntOffset.VisibilityThreshold),
+                                    fadeOutSpec = if (reduced) null else tween(VigoMotion.SHORT),
+                                )
+                                .padding(vertical = 3.dp),
                             trailing = if (selecting) null else {
                                 {
                                     ItemMenu(
@@ -268,6 +304,10 @@ fun FilesScreen(
                 }
             }
         }
+    }
+
+    AnimatedVisibility(importing, enter = fadeIn(), exit = fadeOut()) {
+        ProcessingOverlay(stringResource(R.string.processing_title), stringResource(R.string.processing_body))
     }
 
     renameTarget?.let { d -> RenameDialog(d.name, onDismiss = { renameTarget = null }) { viewModel.rename(d.id, it); renameTarget = null } }

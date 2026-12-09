@@ -6,6 +6,7 @@ import com.vigo.docs.domain.model.HistoryAction
 import com.vigo.docs.domain.model.HistoryEntry
 import com.vigo.docs.domain.model.ImportResult
 import com.vigo.docs.domain.model.LibraryQuery
+import com.vigo.docs.domain.model.MotionPreference
 import com.vigo.docs.domain.model.PdfKind
 import com.vigo.docs.domain.model.ThemeMode
 import kotlinx.coroutines.flow.Flow
@@ -43,4 +44,5 @@ interface SettingsRepository {
     suspend fun setTheme(mode: ThemeMode)
     suspend fun setOnboardingDone(done: Boolean)
     suspend fun setPdfNightMode(enabled: Boolean)
+    suspend fun setMotion(pref: MotionPreference)
 }

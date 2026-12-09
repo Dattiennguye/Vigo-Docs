@@ -147,4 +147,10 @@
     <string name="hist_restore">Đã khôi phục</string>
     <string name="hist_remove">Đã xóa khỏi thư viện</string>
     <string name="privacy_body">VIGO Docs – Chính sách quyền riêng tư (bản P0)\n\n1. Xử lý trên thiết bị: mọi thao tác đọc, hiển thị và tìm kiếm tài liệu diễn ra ngay trên điện thoại của bạn. Phiên bản này không có quyền truy cập Internet và không gửi tài liệu đi đâu.\n\n2. Quyền truy cập tệp: VIGO Docs chỉ đọc những tệp bạn chủ động chọn hoặc chia sẻ, qua trình chọn tệp của Android. Ứng dụng không xin quyền đọc toàn bộ bộ nhớ.\n\n3. Không thay đổi tệp gốc: đổi tên, yêu thích, thùng rác chỉ áp dụng trong thư viện VIGO Docs. Tệp gốc của bạn được giữ nguyên.\n\n4. Dữ liệu lưu trong ứng dụng: danh sách tài liệu, ảnh thu nhỏ, lịch sử xử lý và bản sao của tệp nhận từ ứng dụng khác. Bạn có thể xóa trong Cài đặt hoặc khi gỡ ứng dụng.\n\n5. Mật khẩu PDF chỉ dùng để mở tài liệu trong phiên hiện tại và không được lưu.\n\n6. Khi các tính năng AI/OCR đám mây ra mắt, ứng dụng sẽ hỏi ý kiến bạn trước mỗi lần gửi tài liệu lên máy chủ.</string>
+    <string name="processing_title">Đang phân tích tài liệu…</string>
+    <string name="processing_body">Nhận diện định dạng · tạo ảnh xem trước</string>
+    <string name="settings_motion">Hiệu ứng chuyển động</string>
+    <string name="motion_auto">Tự động (giảm trên máy yếu)</string>
+    <string name="motion_full">Đầy đủ</string>
+    <string name="motion_reduced">Giảm hiệu ứng</string>
 </resources>

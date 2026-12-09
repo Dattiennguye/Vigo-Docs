@@ -31,6 +31,9 @@ android {
 
     buildTypes {
         release {
+            // Bản thử nghiệm tối ưu (R8): ký bằng keystore debug của repo để cài đè được.
+            // Trước khi lên Google Play phải thay bằng keystore phát hành riêng (GitHub Secrets).
+            signingConfig = signingConfigs.getByName("debug")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
@@ -62,6 +65,8 @@ dependencies {
     implementation(libs.androidx.appcompat)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.splashscreen)
+    // Cài sẵn baseline profile của Compose khi cài APK → mở app và cuộn mượt hơn ngay lần đầu
+    implementation(libs.androidx.profileinstaller)
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.navigation.compose)
     implementation(libs.hilt.android)

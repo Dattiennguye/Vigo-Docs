@@ -1,8 +1,22 @@
 package com.vigo.docs.navigation
 
 import android.widget.Toast
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideOutVertically
+import com.vigo.docs.core.designsystem.LocalReducedMotion
+import com.vigo.docs.core.designsystem.ProcessingOverlay
+import com.vigo.docs.core.designsystem.VigoMotion
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material.icons.Icons
@@ -80,8 +94,15 @@ private fun NavHostController.navigateTab(route: String, restore: Boolean = true
     }
 }
 
+private fun String?.isTab() = this != null && tabs.any { substringBefore('?') == it.baseRoute }
+private fun String?.isViewer() = this != null && startsWith("viewer")
+
+private const val NAV_MS = 300
+
 @Composable
-fun VigoNavHost(showOnboarding: Boolean, openRequests: Flow<OpenRequest>) {
+fun VigoNavHost(showOnboarding: Boolean, openRequests: Flow<OpenRequest>, importing: Boolean = false) {
+    val reduced = LocalReducedMotion.current
+    val easing = VigoMotion.Emphasized
     val nav = rememberNavController()
     // Chốt màn hình bắt đầu một lần; tránh NavHost dựng lại khi cờ onboarding đổi.
     val startDestination = androidx.compose.runtime.remember { if (showOnboarding) Routes.ONBOARDING else Routes.HOME }
@@ -100,10 +121,15 @@ fun VigoNavHost(showOnboarding: Boolean, openRequests: Flow<OpenRequest>) {
         }
     }
 
+    androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize()) {
     Scaffold(
         contentWindowInsets = WindowInsets(0),
         bottomBar = {
-            if (showBar) {
+            AnimatedVisibility(
+                visible = showBar,
+                enter = if (reduced) fadeIn() else slideInVertically(tween(NAV_MS, easing = easing)) { it } + fadeIn(),
+                exit = if (reduced) fadeOut() else slideOutVertically(tween(220)) { it } + fadeOut(tween(180)),
+            ) {
                 NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
                     tabs.forEach { tab ->
                         val selected = currentRoute.substringBefore('?') == tab.baseRoute
@@ -122,6 +148,43 @@ fun VigoNavHost(showOnboarding: Boolean, openRequests: Flow<OpenRequest>) {
             navController = nav,
             startDestination = startDestination,
             modifier = Modifier.padding(inner).consumeWindowInsets(inner),
+            // Chuyển màn hình: giữa các tab chỉ mờ chéo; mở màn hình con trượt nhẹ; mở tài liệu phóng nhẹ.
+            enterTransition = {
+                val from = initialState.destination.route
+                val to = targetState.destination.route
+                when {
+                    reduced -> fadeIn(tween(150))
+                    from.isTab() && to.isTab() -> fadeIn(tween(220, delayMillis = 60))
+                    to.isViewer() -> fadeIn(tween(NAV_MS)) + scaleIn(tween(NAV_MS, easing = easing), initialScale = 0.94f)
+                    else -> fadeIn(tween(NAV_MS)) + slideInHorizontally(tween(NAV_MS, easing = easing)) { it / 6 }
+                }
+            },
+            exitTransition = {
+                val from = initialState.destination.route
+                val to = targetState.destination.route
+                when {
+                    reduced -> fadeOut(tween(120))
+                    from.isTab() && to.isTab() -> fadeOut(tween(120))
+                    to.isViewer() -> fadeOut(tween(200)) + scaleOut(tween(NAV_MS), targetScale = 1.02f)
+                    else -> fadeOut(tween(200)) + slideOutHorizontally(tween(NAV_MS, easing = easing)) { -it / 10 }
+                }
+            },
+            popEnterTransition = {
+                val from = initialState.destination.route
+                when {
+                    reduced -> fadeIn(tween(150))
+                    from.isViewer() -> fadeIn(tween(NAV_MS)) + scaleIn(tween(NAV_MS), initialScale = 1.02f)
+                    else -> fadeIn(tween(NAV_MS)) + slideInHorizontally(tween(NAV_MS, easing = easing)) { -it / 10 }
+                }
+            },
+            popExitTransition = {
+                val from = initialState.destination.route
+                when {
+                    reduced -> fadeOut(tween(120))
+                    from.isViewer() -> fadeOut(tween(220)) + scaleOut(tween(NAV_MS, easing = easing), targetScale = 0.94f)
+                    else -> fadeOut(tween(220)) + slideOutHorizontally(tween(NAV_MS, easing = easing)) { it / 6 }
+                }
+            },
         ) {
             composable(Routes.ONBOARDING) {
                 OnboardingScreen(onDone = {
@@ -165,4 +228,8 @@ fun VigoNavHost(showOnboarding: Boolean, openRequests: Flow<OpenRequest>) {
             composable(Routes.PRIVACY) { PrivacyScreen(onBack = { nav.popBackStack() }) }
         }
     }
+    AnimatedVisibility(importing, enter = fadeIn(), exit = fadeOut()) {
+        ProcessingOverlay(stringResource(R.string.processing_title), stringResource(R.string.processing_body))
+    }
+}
 }

@@ -1,6 +1,18 @@
 package com.vigo.docs.feature.home
 
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.res.painterResource
+import com.vigo.docs.core.designsystem.ScanningPaper
+import com.vigo.docs.core.designsystem.pressScale
+import com.vigo.docs.core.designsystem.staggeredEnter
+import kotlin.math.absoluteValue
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -58,11 +70,25 @@ fun OnboardingScreen(onDone: () -> Unit, viewModel: HomeViewModel = hiltViewMode
         }
         HorizontalPager(state, modifier = Modifier.weight(1f)) { i ->
             val p = pages[i]
-            Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                Box(
-                    Modifier.size(140.dp).clip(RoundedCornerShape(40.dp)).background(MaterialTheme.colorScheme.primaryContainer),
-                    contentAlignment = Alignment.Center,
-                ) { Icon(p.icon, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(64.dp)) }
+            Column(
+                Modifier.fillMaxSize().graphicsLayer {
+                    // hiệu ứng chuyển trang: mờ dần + thu nhẹ theo vị trí kéo (chỉ lớp vẽ)
+                    val offset = ((state.currentPage - i) + state.currentPageOffsetFraction).absoluteValue.coerceIn(0f, 1f)
+                    alpha = 1f - offset * 0.7f
+                    val s = 1f - offset * 0.12f
+                    scaleX = s; scaleY = s
+                },
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
+            ) {
+                when (i) {
+                    0 -> Image(painterResource(R.drawable.vigo_logo), null, Modifier.size(150.dp).staggeredEnter(0, true))
+                    1 -> ScanningPaper(width = 104.dp)
+                    else -> Box(
+                        Modifier.size(140.dp).clip(RoundedCornerShape(40.dp)).background(MaterialTheme.colorScheme.primaryContainer),
+                        contentAlignment = Alignment.Center,
+                    ) { Icon(p.icon, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(64.dp)) }
+                }
                 Spacer(Modifier.height(36.dp))
                 Text(stringResource(p.title), style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
                 Spacer(Modifier.height(12.dp))
@@ -75,17 +101,20 @@ fun OnboardingScreen(onDone: () -> Unit, viewModel: HomeViewModel = hiltViewMode
         Row(Modifier.fillMaxWidth().padding(vertical = 16.dp), horizontalArrangement = Arrangement.Center) {
             repeat(pages.size) { i ->
                 val active = state.currentPage == i
+                val w by animateDpAsState(if (active) 22.dp else 8.dp, spring(dampingRatio = 0.7f), label = "dot")
                 Box(
-                    Modifier.padding(4.dp).height(8.dp).width(if (active) 22.dp else 8.dp).clip(CircleShape)
+                    Modifier.padding(4.dp).height(8.dp).width(w).clip(CircleShape)
                         .background(if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline),
                 )
             }
         }
+        val interaction = remember { MutableInteractionSource() }
         Button(
+            interactionSource = interaction,
             onClick = {
                 if (state.currentPage < pages.lastIndex) scope.launch { state.animateScrollToPage(state.currentPage + 1) } else finish()
             },
-            modifier = Modifier.fillMaxWidth().height(52.dp),
+            modifier = Modifier.fillMaxWidth().height(52.dp).pressScale(interaction),
         ) {
             Text(stringResource(if (state.currentPage < pages.lastIndex) R.string.action_next else R.string.action_start))
         }
