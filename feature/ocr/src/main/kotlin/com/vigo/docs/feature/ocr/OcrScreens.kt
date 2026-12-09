@@ -39,7 +39,7 @@ import androidx.compose.material.icons.outlined.AddAPhoto
 import androidx.compose.material.icons.outlined.AddPhotoAlternate
 import androidx.compose.material.icons.outlined.Badge
 import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.ContrastOutlined
+import androidx.compose.material.icons.outlined.Contrast
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.ErrorOutline
@@ -128,7 +128,7 @@ private fun ScanMode.desc() = when (this) {
 
 private fun ScanMode.icon(): ImageVector = when (this) {
     ScanMode.COLOR -> Icons.Outlined.Palette
-    ScanMode.BW_TEXT -> Icons.Outlined.ContrastOutlined
+    ScanMode.BW_TEXT -> Icons.Outlined.Contrast
     ScanMode.RECEIPT -> Icons.AutoMirrored.Outlined.ReceiptLong
     ScanMode.ID_CARD -> Icons.Outlined.Badge
     ScanMode.BOOK -> Icons.AutoMirrored.Outlined.MenuBook
