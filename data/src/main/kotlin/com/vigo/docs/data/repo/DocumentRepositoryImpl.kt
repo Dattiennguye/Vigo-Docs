@@ -179,7 +179,7 @@ class DocumentRepositoryImpl @Inject constructor(
     }
 
     private suspend fun generateThumbnail(id: Long, uri: Uri, format: DocFormat) {
-        val bmp: Bitmap? = try {
+        val rendered: Bitmap? = try {
             when {
                 format == DocFormat.PDF -> pdf.renderThumbnail(uri.toString(), THUMB_WIDTH)
                 format.viewer == ViewerKind.IMAGE -> decodeImageThumb(uri)
@@ -187,7 +187,8 @@ class DocumentRepositoryImpl @Inject constructor(
             }
         } catch (e: Throwable) {
             SafeLog.w("thumbnail failed", e); null
-        } ?: return
+        }
+        val bmp = rendered ?: return
         val out = File(thumbDir, "$id.jpg")
         out.outputStream().use { bmp.compress(Bitmap.CompressFormat.JPEG, 82, it) }
         bmp.recycle()

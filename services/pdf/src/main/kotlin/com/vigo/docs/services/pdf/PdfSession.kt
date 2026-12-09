@@ -6,7 +6,9 @@ import android.graphics.pdf.PdfRenderer
 import android.os.ParcelFileDescriptor
 import com.tom_roush.pdfbox.pdmodel.PDDocument
 import com.tom_roush.pdfbox.text.PDFTextStripper
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
@@ -72,6 +74,7 @@ class PdfSession internal constructor(
     /** Văn bản của một trang (lớp chữ thật). Rỗng nếu là trang scan. */
     suspend fun pageText(index: Int): String = textLock.withLock {
         withContext(Dispatchers.IO) {
+            check(!closed) { "session closed" }
             textCache[index]?.let { return@withContext it }
             val doc = textDoc ?: openForText().also { textDoc = it }
             val stripper = PDFTextStripper().apply {
@@ -131,9 +134,19 @@ class PdfSession internal constructor(
         }
     }.flowOn(Dispatchers.IO)
 
+    /**
+     * Đóng an toàn: chờ lượt render / đọc chữ đang chạy kết thúc rồi mới giải phóng
+     * PdfRenderer (đóng giữa chừng có thể làm crash tầng native).
+     */
     override fun close() {
         if (closed) return
         closed = true
+        CoroutineScope(Dispatchers.IO).launch {
+            renderLock.withLock { textLock.withLock { release() } }
+        }
+    }
+
+    private fun release() {
         try { renderer.close() } catch (_: Exception) {}
         try { pfd.close() } catch (_: Exception) {}
         try { textDoc?.close() } catch (_: Exception) {}
