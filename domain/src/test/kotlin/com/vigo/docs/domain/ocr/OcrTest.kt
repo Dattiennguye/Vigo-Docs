@@ -196,7 +196,7 @@ class InpaintTest {
         val ink = rgb(150, 30, 40)
         val box = Box(30, 20, 90, 40)
         // nét chữ: vài nét dọc/ngang
-        for (y in 22..38) for (x in 30..90) if (x % 9 in 0..2 || y in 29..31) px[y * w + x] = ink
+        for (y in 22..38) for (x in 30 until 90) if (x % 9 in 0..2 || y in 29..31) px[y * w + x] = ink
         val untouched = px[5 * w + 5]
         Inpaint.eraseText(px, w, h, box, bg(60, 30), ink)
         var maxErr = 0
