@@ -1,5 +1,7 @@
 package com.vigo.docs.feature.settings
 
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
+import androidx.compose.material.icons.outlined.Translate
 import android.content.pm.PackageManager
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
@@ -64,8 +66,10 @@ import com.vigo.docs.domain.model.ThemeMode
 fun SettingsScreen(
     onOpenLicenses: () -> Unit,
     onOpenPrivacy: () -> Unit,
+    onOpenLanguagePacks: () -> Unit = {},
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
     val s by viewModel.state.collectAsStateWithLifecycle()
     val cache by viewModel.cacheBytes.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -116,7 +120,11 @@ fun SettingsScreen(
                 SettingRow(Icons.Outlined.Animation, stringResource(R.string.settings_motion), motionLabel) { motionDialog = true }
             }
             Group(stringResource(R.string.settings_data)) {
-                SettingRow(Icons.Outlined.CleaningServices, stringResource(R.string.settings_clear_cache), formatSize(cache)) { viewModel.clearCache() }
+                SettingRow(Icons.Outlined.Translate, stringResource(R.string.tr_models), stringResource(R.string.settings_language_packs_desc), onOpenLanguagePacks)
+                SettingRow(Icons.Outlined.CleaningServices, stringResource(R.string.settings_clear_cache), formatSize(cache)) {
+                    viewModel.clearCache()
+                    android.widget.Toast.makeText(ctx, R.string.settings_cache_cleared, android.widget.Toast.LENGTH_SHORT).show()
+                }
                 SettingRow(Icons.Outlined.DeleteSweep, stringResource(R.string.settings_clear_history), null) { confirmHistory = true }
             }
             Group(stringResource(R.string.settings_about)) {
@@ -191,8 +199,12 @@ private fun SettingRow(icon: ImageVector, title: String, value: String?, onClick
     ) {
         Icon(icon, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(Modifier.width(16.dp))
-        Text(title, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-        if (value != null) Text(value, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        // Giá trị nằm dưới tiêu đề: không bị chen ép khi chữ dài hoặc cỡ chữ lớn
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.bodyLarge)
+            if (value != null) Text(value, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        if (onClick != null) Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.outline)
     }
 }
 

@@ -119,6 +119,18 @@ fun PdfStudioScreen(onBack: () -> Unit, onOpenDocument: (Long) -> Unit, onOpenLi
     val ui by viewModel.ui.collectAsStateWithLifecycle()
     val context = LocalContext.current
     var showSave by rememberSaveable { mutableStateOf(false) }
+    var confirmLeave by rememberSaveable { mutableStateOf(false) }
+    // Có thay đổi chưa lưu → hỏi trước khi thoát (tránh mất công sửa)
+    androidx.activity.compose.BackHandler(enabled = ui.canUndo && !ui.busy) { confirmLeave = true }
+    if (confirmLeave) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { confirmLeave = false },
+            title = { Text(stringResource(R.string.office_unsaved_title)) },
+            text = { Text(stringResource(R.string.office_unsaved_body)) },
+            confirmButton = { androidx.compose.material3.TextButton(onClick = { confirmLeave = false; showSave = true }) { Text(stringResource(R.string.action_save)) } },
+            dismissButton = { androidx.compose.material3.TextButton(onClick = { confirmLeave = false; onBack() }) { Text(stringResource(R.string.office_discard)) } },
+        )
+    }
 
     LaunchedEffect(Unit) {
         viewModel.events.collect { e ->
@@ -134,7 +146,7 @@ fun PdfStudioScreen(onBack: () -> Unit, onOpenDocument: (Long) -> Unit, onOpenLi
         topBar = {
             TopAppBar(
                 title = { Text(ui.work?.name ?: stringResource(R.string.pdf_studio), maxLines = 1, style = MaterialTheme.typography.titleMedium) },
-                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.action_back)) } },
+                navigationIcon = { IconButton(onClick = { if (ui.canUndo && !ui.busy) confirmLeave = true else onBack() }) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.action_back)) } },
                 actions = {
                     IconButton(onClick = viewModel::undo, enabled = ui.canUndo && !ui.busy) { Icon(Icons.AutoMirrored.Outlined.Undo, stringResource(R.string.action_undo)) }
                     IconButton(onClick = viewModel::redo, enabled = ui.canRedo && !ui.busy) { Icon(Icons.AutoMirrored.Outlined.Redo, stringResource(R.string.action_redo)) }

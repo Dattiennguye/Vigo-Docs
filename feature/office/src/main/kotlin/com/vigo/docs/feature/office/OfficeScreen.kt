@@ -1,5 +1,10 @@
 package com.vigo.docs.feature.office
 
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Surface
+import androidx.compose.foundation.layout.navigationBarsPadding
+import com.vigo.docs.core.designsystem.ToolStrip
+import com.vigo.docs.core.designsystem.ToolChip
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -94,26 +99,34 @@ fun OfficeScreen(onBack: () -> Unit, onOpenDocument: (Long) -> Unit, onTranslate
                         IconButton(onClick = viewModel::undo, enabled = ui.canUndo) { Icon(Icons.AutoMirrored.Outlined.Undo, stringResource(R.string.action_undo)) }
                         IconButton(onClick = viewModel::redo, enabled = ui.canRedo) { Icon(Icons.AutoMirrored.Outlined.Redo, stringResource(R.string.action_redo)) }
                     }
-                    ui.doc?.let { d -> if (!ui.editing) IconButton(onClick = { onTranslate(d.id) }) { Icon(Icons.Outlined.Translate, stringResource(R.string.tool_translate)) } }
-                    when (content) {
-                        is OfficeContent.Slides -> IconButton(onClick = { slideshow = true }) { Icon(Icons.Outlined.Slideshow, stringResource(R.string.office_present)) }
-                        null -> Unit
-                        else -> IconButton(onClick = { viewModel.setEditing(!ui.editing) }) {
-                            Icon(if (ui.editing) Icons.Outlined.EditOff else Icons.Outlined.Edit, stringResource(R.string.action_edit))
-                        }
+                    if (ui.editing) {
+                        // Đang sửa: nút "Xong" rõ ràng để thoát chế độ sửa
+                        TextButton(onClick = { viewModel.setEditing(false) }) { Text(stringResource(R.string.action_done)) }
                     }
                     if (content != null) {
-                        FilledTonalButton(onClick = { showSave = true }, contentPadding = PaddingValues(horizontal = 12.dp)) {
-                            Icon(Icons.Outlined.IosShare, null); Text(" " + stringResource(if (ui.dirty) R.string.action_save else R.string.ocr_export))
-                        }
-                    }
-                    ui.doc?.let { d ->
-                        IconButton(onClick = { if (!ExternalActions.openWith(context, d.uri, d.mimeType)) Toast.makeText(context, R.string.no_app_to_open, Toast.LENGTH_SHORT).show() }) {
-                            Icon(Icons.Outlined.OpenInNew, stringResource(R.string.action_open_with))
+                        FilledTonalButton(onClick = { showSave = true }, contentPadding = PaddingValues(horizontal = 12.dp), modifier = Modifier.padding(end = 4.dp)) {
+                            Icon(Icons.Outlined.IosShare, null, Modifier.size(18.dp)); Text(" " + stringResource(if (ui.dirty) R.string.action_save else R.string.ocr_export))
                         }
                     }
                 },
             )
+        },
+        bottomBar = {
+            val d = ui.doc
+            if (!ui.editing && d != null && content != null) {
+                Surface(color = MaterialTheme.colorScheme.surface, shadowElevation = 6.dp) {
+                    ToolStrip(Modifier.fillMaxWidth().navigationBarsPadding(), contentPadding = PaddingValues(12.dp)) {
+                        when (content) {
+                            is OfficeContent.Slides -> ToolChip(Icons.Outlined.Slideshow, stringResource(R.string.office_present), { slideshow = true })
+                            else -> ToolChip(Icons.Outlined.Edit, stringResource(R.string.action_edit), { viewModel.setEditing(true) })
+                        }
+                        ToolChip(Icons.Outlined.Translate, stringResource(R.string.tool_translate), { onTranslate(d.id) })
+                        ToolChip(Icons.Outlined.OpenInNew, stringResource(R.string.action_open_with), {
+                            if (!ExternalActions.openWith(context, d.uri, d.mimeType)) Toast.makeText(context, R.string.no_app_to_open, Toast.LENGTH_SHORT).show()
+                        })
+                    }
+                }
+            }
         },
     ) { padding ->
         Column(Modifier.padding(padding).fillMaxSize()) {

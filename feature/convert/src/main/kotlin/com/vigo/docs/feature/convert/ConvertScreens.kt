@@ -97,7 +97,7 @@ private val cards = listOf(
     Card(ConversionType.PDF_TO_TXT, "PDF", "TXT", DocCategory.PDF, R.string.cv_pdf_txt),
     Card(ConversionType.MERGE_PDF, "PDF+PDF", "PDF", DocCategory.PDF, R.string.cv_merge),
     Card(ConversionType.IMAGES_TO_PDF, "JPG/PNG", "PDF", DocCategory.IMAGE, R.string.cv_img_pdf),
-    Card(null, "Ảnh scan", "DOCX/XLSX", DocCategory.IMAGE, R.string.cv_scan_office),
+    Card(null, "JPG/PNG", "DOCX/XLSX", DocCategory.IMAGE, R.string.cv_scan_office),
     Card(ConversionType.DOCX_TO_PDF, "DOCX", "PDF", DocCategory.DOCUMENT, R.string.cv_docx_pdf),
     Card(ConversionType.DOCX_TO_TXT, "DOCX", "TXT", DocCategory.DOCUMENT, R.string.cv_docx_txt),
     Card(ConversionType.DOCX_TO_HTML, "DOCX", "HTML", DocCategory.DOCUMENT, R.string.cv_docx_html),
@@ -129,8 +129,16 @@ fun ConvertHomeScreen(onBack: () -> Unit, onSetup: (ConversionType, Long?) -> Un
                 )
             }
             if (list.isEmpty()) item { Text(stringResource(R.string.convert_none_for_format), style = MaterialTheme.typography.bodyMedium) }
-            items(list.size) { i ->
-                val c = list[i]
+            // Chia nhóm theo loại tệp nguồn để dễ tìm
+            val groups = list.groupBy { groupOf(it) }.toSortedMap()
+            var idx = 0
+            groups.forEach { (g, cs) ->
+                item(key = "h$g") {
+                    Text(stringResource(groupTitle(g)), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 8.dp, start = 4.dp))
+                }
+                cs.forEach { c ->
+                val i = idx++
+                item(key = c.title) {
                 val interaction = remember { MutableInteractionSource() }
                 Surface(
                     shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surface, shadowElevation = 1.dp,
@@ -145,6 +153,8 @@ fun ConvertHomeScreen(onBack: () -> Unit, onSetup: (ConversionType, Long?) -> Un
                         Text(stringResource(c.title), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
                     }
                 }
+                }
+                }
             }
         }
     }
@@ -156,6 +166,22 @@ private fun Badge(text: String, color: Color) {
         text, color = color, fontWeight = FontWeight.Bold, fontSize = 11.sp,
         modifier = Modifier.background(color.copy(alpha = 0.12f), RoundedCornerShape(6.dp)).padding(horizontal = 7.dp, vertical = 3.dp),
     )
+}
+
+private fun groupOf(c: Card): Int = when (c.category) {
+    DocCategory.PDF -> 0
+    DocCategory.IMAGE -> 1
+    DocCategory.DOCUMENT -> 2
+    DocCategory.SHEET -> 3
+    else -> 4
+}
+
+private fun groupTitle(g: Int) = when (g) {
+    0 -> R.string.cv_group_pdf
+    1 -> R.string.cv_group_image
+    2 -> R.string.cv_group_doc
+    3 -> R.string.cv_group_sheet
+    else -> R.string.cv_group_slide
 }
 
 private fun ConversionType.title() = cards.firstOrNull { it.type == this }?.title ?: R.string.convert_title

@@ -1,5 +1,6 @@
 package com.vigo.docs.navigation
 
+import com.vigo.docs.core.designsystem.ToolChip
 import com.vigo.docs.feature.translate.TranslateDocScreen
 import com.vigo.docs.feature.translate.TranslateJobScreen
 import com.vigo.docs.feature.translate.TranslateModelsScreen
@@ -273,6 +274,7 @@ fun VigoNavHost(showOnboarding: Boolean, openRequests: Flow<OpenRequest>, import
                 SettingsScreen(
                     onOpenLicenses = { nav.navigate(Routes.LICENSES) },
                     onOpenPrivacy = { nav.navigate(Routes.PRIVACY) },
+                    onOpenLanguagePacks = { nav.navigate(Routes.TRANSLATE_MODELS) },
                 )
             }
             composable(Routes.VIEWER, arguments = listOf(navArgument("id") { type = NavType.LongType })) {
@@ -281,15 +283,11 @@ fun VigoNavHost(showOnboarding: Boolean, openRequests: Flow<OpenRequest>, import
                     onOcr = { nav.navigate(Routes.ocrNew(it)) },
                     onOffice = { id -> nav.navigate(Routes.office(id)) { popUpTo(Routes.VIEWER) { inclusive = true } } },
                     extraTools = { doc ->
-                        androidx.compose.material3.IconButton(onClick = { nav.navigate(Routes.pdfStudio(doc.id)) }) {
-                            androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Outlined.EditNote, stringResource(R.string.tool_edit_pdf))
+                        if (doc.format == com.vigo.docs.domain.model.DocFormat.PDF) {
+                            ToolChip(androidx.compose.material.icons.Icons.Outlined.EditNote, stringResource(R.string.tool_edit_pdf), { nav.navigate(Routes.pdfStudio(doc.id)) })
                         }
-                        androidx.compose.material3.IconButton(onClick = { nav.navigate(Routes.translateDoc(doc.id)) }) {
-                            androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Outlined.Translate, stringResource(R.string.tool_translate))
-                        }
-                        androidx.compose.material3.IconButton(onClick = { nav.navigate(Routes.convert(doc.id)) }) {
-                            androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Outlined.SwapHoriz, stringResource(R.string.tool_convert))
-                        }
+                        ToolChip(androidx.compose.material.icons.Icons.Outlined.Translate, stringResource(R.string.tool_translate), { nav.navigate(Routes.translateDoc(doc.id)) })
+                        ToolChip(androidx.compose.material.icons.Icons.Outlined.SwapHoriz, stringResource(R.string.tool_convert), { nav.navigate(Routes.convert(doc.id)) })
                     },
                 )
             }

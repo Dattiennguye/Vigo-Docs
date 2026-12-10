@@ -1,5 +1,7 @@
 package com.vigo.docs.feature.ocr
 
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.horizontalScroll
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
@@ -315,6 +317,25 @@ fun OcrNewScreen(onBack: () -> Unit, onOcrJob: (String) -> Unit, viewModel: OcrN
                 navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.action_back)) } },
             )
         },
+        // Nút bắt đầu luôn nằm sẵn ở đáy màn hình, không phải cuộn tìm
+        bottomBar = {
+            val d = doc
+            val canStart = viewModel.documentId != null || images.isNotEmpty()
+            Surface(shadowElevation = 8.dp, color = MaterialTheme.colorScheme.surface) {
+                Button(
+                    enabled = canStart,
+                    onClick = {
+                        val pages = if (allPages || d == null) null else {
+                            val a = (from.toIntOrNull() ?: 1).coerceIn(1, d.pageCount)
+                            val b = (to.toIntOrNull() ?: d.pageCount).coerceIn(a, d.pageCount)
+                            (a - 1 until b).toList()
+                        }
+                        viewModel.start(language, clean, pages)?.let(onOcrJob)
+                    },
+                    modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(16.dp).height(52.dp),
+                ) { Text(stringResource(R.string.ocr_start)) }
+            }
+        },
     ) { padding ->
         Column(Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
             val d = doc
@@ -347,19 +368,31 @@ fun OcrNewScreen(onBack: () -> Unit, onOcrJob: (String) -> Unit, viewModel: OcrN
                         pick.launch(arrayOf("image/*"))
                     }
                 } else {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        images.take(4).forEach { u ->
-                            Box(Modifier.weight(1f).aspectRatio(0.75f).clip(RoundedCornerShape(10.dp))) {
+                    Text(stringResource(R.string.ocr_images_n, images.size), style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(bottom = 8.dp))
+                    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        images.forEachIndexed { i, u ->
+                            Box(Modifier.size(width = 108.dp, height = 144.dp).clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceVariant)) {
                                 AsyncImage(u, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-                                IconButton(onClick = { viewModel.removeImage(u) }, modifier = Modifier.align(Alignment.TopEnd).size(28.dp)) {
-                                    Icon(Icons.Outlined.Close, null, Modifier.background(MaterialTheme.colorScheme.surface.copy(alpha = 0.85f), RoundedCornerShape(50)).padding(2.dp))
+                                Text(
+                                    "${i + 1}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onPrimary,
+                                    modifier = Modifier.align(Alignment.BottomStart).padding(6.dp).background(MaterialTheme.colorScheme.primary, RoundedCornerShape(6.dp)).padding(horizontal = 6.dp, vertical = 2.dp),
+                                )
+                                IconButton(onClick = { viewModel.removeImage(u) }, modifier = Modifier.align(Alignment.TopEnd)) {
+                                    Icon(Icons.Outlined.Close, stringResource(R.string.action_delete), Modifier.background(MaterialTheme.colorScheme.surface.copy(alpha = 0.9f), RoundedCornerShape(50)).padding(3.dp))
                                 }
                             }
                         }
-                    }
-                    Text(stringResource(R.string.ocr_images_n, images.size), style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 6.dp))
-                    TextButton(onClick = { pick.launch(arrayOf("image/*")) }) {
-                        Icon(Icons.Outlined.AddPhotoAlternate, null); Spacer(Modifier.width(6.dp)); Text(stringResource(R.string.ocr_add_images))
+                        // ô "thêm ảnh" ngay cạnh các ảnh đã chọn
+                        Surface(
+                            shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.secondaryContainer,
+                            modifier = Modifier.size(width = 108.dp, height = 144.dp).clip(RoundedCornerShape(12.dp)).clickable { pick.launch(arrayOf("image/*")) },
+                        ) {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                                Icon(Icons.Outlined.AddPhotoAlternate, null, Modifier.size(28.dp))
+                                Spacer(Modifier.height(6.dp))
+                                Text(stringResource(R.string.ocr_add_images), style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center)
+                            }
+                        }
                     }
                 }
             }
@@ -375,20 +408,6 @@ fun OcrNewScreen(onBack: () -> Unit, onOcrJob: (String) -> Unit, viewModel: OcrN
             }
             Spacer(Modifier.height(8.dp))
             Text(stringResource(R.string.ocr_privacy_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Spacer(Modifier.height(20.dp))
-            val canStart = viewModel.documentId != null || images.isNotEmpty()
-            Button(
-                enabled = canStart,
-                onClick = {
-                    val pages = if (allPages || d == null) null else {
-                        val a = (from.toIntOrNull() ?: 1).coerceIn(1, d.pageCount)
-                        val b = (to.toIntOrNull() ?: d.pageCount).coerceIn(a, d.pageCount)
-                        (a - 1 until b).toList()
-                    }
-                    viewModel.start(language, clean, pages)?.let(onOcrJob)
-                },
-                modifier = Modifier.fillMaxWidth().height(52.dp),
-            ) { Text(stringResource(R.string.ocr_start)) }
         }
     }
 }

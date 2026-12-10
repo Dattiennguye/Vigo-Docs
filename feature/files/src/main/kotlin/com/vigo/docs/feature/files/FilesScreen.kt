@@ -222,7 +222,8 @@ fun FilesScreen(
         },
         floatingActionButton = {
             AnimatedVisibility(
-                visible = !selecting && !inTrash,
+                // Danh sách trống đã có nút "Mở tệp" ở giữa → ẩn nút nổi để không trùng
+                visible = !selecting && !inTrash && docs?.isEmpty() != true,
                 enter = scaleIn(spring(dampingRatio = 0.6f)) + fadeIn(),
                 exit = scaleOut() + fadeOut(),
             ) {

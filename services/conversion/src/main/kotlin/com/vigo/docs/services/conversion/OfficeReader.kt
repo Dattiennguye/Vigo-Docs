@@ -84,6 +84,8 @@ object OfficeReader {
     fun readDocx(file: File, title: String, mediaDir: File): RichDocument = ZipFile(file).use { zip ->
         // styleId → cấp tiêu đề
         val headingStyles = HashMap<String, Int>()
+        // styleId của kiểu danh sách (Word hay gắn đánh số/gạch đầu dòng vào kiểu, không vào đoạn)
+        val listStyles = HashSet<String>()
         zip.text("word/styles.xml")?.use { input ->
             sax(input, object : DefaultHandler() {
                 var styleId: String? = null
@@ -99,7 +101,9 @@ object OfficeReader {
                                 else -> null
                             }
                             if (lvl != null) headingStyles[id] = lvl.coerceIn(1, 6)
+                            if (name.startsWith("list bullet") || name.startsWith("list number")) listStyles += id
                         }
+                        "w:numPr" -> styleId?.let { listStyles += it }
                     }
                 }
             })
@@ -108,7 +112,7 @@ object OfficeReader {
         val nodes = mutableListOf<DocNode>()
         val input = zip.text("word/document.xml") ?: throw IllegalArgumentException("not a docx")
         input.use {
-            sax(it, DocxHandler(nodes, headingStyles) { rid -> rel[rid]?.let { p -> extractMedia(zip, p, mediaDir) } })
+            sax(it, DocxHandler(nodes, headingStyles, listStyles) { rid -> rel[rid]?.let { p -> extractMedia(zip, p, mediaDir) } })
         }
         RichDocument(title, nodes)
     }
@@ -116,6 +120,7 @@ object OfficeReader {
     private class DocxHandler(
         val out: MutableList<DocNode>,
         val headingStyles: Map<String, Int>,
+        val listStyles: Set<String>,
         val image: (String) -> File?,
     ) : DefaultHandler() {
         // ngăn xếp bảng: mỗi bảng = danh sách hàng, mỗi hàng = danh sách ô, mỗi ô = danh sách đoạn
@@ -146,7 +151,11 @@ object OfficeReader {
                 "w:tr" -> tables.lastOrNull()?.add(mutableListOf())
                 "w:tc" -> tables.lastOrNull()?.lastOrNull()?.add(mutableListOf())
                 "w:p" -> { inPara = true; runs = mutableListOf(); heading = 0; align = ParaAlign.LEFT; bullet = false }
-                "w:pStyle" -> heading = headingStyles[a.getValue("w:val")] ?: heading
+                "w:pStyle" -> {
+                    val st = a.getValue("w:val")
+                    heading = headingStyles[st] ?: heading
+                    if (st in listStyles) bullet = true
+                }
                 "w:outlineLvl" -> a.getValue("w:val")?.toIntOrNull()?.let { if (heading == 0) heading = (it + 1).coerceIn(1, 6) }
                 "w:jc" -> if (!inRPr) align = when (a.getValue("w:val")) {
                     "center" -> ParaAlign.CENTER; "right", "end" -> ParaAlign.RIGHT; "both", "distribute" -> ParaAlign.JUSTIFY; else -> ParaAlign.LEFT

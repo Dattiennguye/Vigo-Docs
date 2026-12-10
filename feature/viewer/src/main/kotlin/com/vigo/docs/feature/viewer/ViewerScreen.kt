@@ -1,5 +1,8 @@
 package com.vigo.docs.feature.viewer
 
+import androidx.compose.foundation.layout.navigationBarsPadding
+import com.vigo.docs.core.designsystem.ToolStrip
+import com.vigo.docs.core.designsystem.ToolChip
 import android.widget.Toast
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -100,9 +103,9 @@ fun ViewerScreen(
         }
         is ViewerState.Pdf -> PdfViewer(s, live ?: s.doc, viewModel, onBack, onOcr, extraTools)
         is ViewerState.NeedPassword -> SimpleScaffold(s.doc, onBack) { PasswordContent(s.wrong, viewModel::submitPassword) }
-        is ViewerState.Image -> SimpleScaffold(live ?: s.doc, onBack, onOcr = { onOcr(s.doc.id) }) { ImageContent(s.doc) }
-        is ViewerState.Text -> SimpleScaffold(live ?: s.doc, onBack) { TextContent(s) }
-        is ViewerState.Csv -> SimpleScaffold(live ?: s.doc, onBack) { CsvContent(s) }
+        is ViewerState.Image -> SimpleScaffold(live ?: s.doc, onBack, onOcr = { onOcr(s.doc.id) }, tools = extraTools) { ImageContent(s.doc) }
+        is ViewerState.Text -> SimpleScaffold(live ?: s.doc, onBack, tools = extraTools) { TextContent(s) }
+        is ViewerState.Csv -> SimpleScaffold(live ?: s.doc, onBack, tools = extraTools) { CsvContent(s) }
         is ViewerState.External -> SimpleScaffold(live ?: s.doc, onBack) { ExternalContent(live ?: s.doc) }
         is ViewerState.Office -> {
             LaunchedEffect(s.doc.id) { onOffice(s.doc.id) }
@@ -122,7 +125,13 @@ fun ViewerScreen(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun SimpleScaffold(doc: Document?, onBack: () -> Unit, onOcr: (() -> Unit)? = null, content: @Composable () -> Unit) {
+private fun SimpleScaffold(
+    doc: Document?,
+    onBack: () -> Unit,
+    onOcr: (() -> Unit)? = null,
+    tools: (@Composable (Document) -> Unit)? = null,
+    content: @Composable () -> Unit,
+) {
     val context = LocalContext.current
     var showInfo by remember { mutableStateOf(false) }
     Scaffold(
@@ -132,9 +141,6 @@ private fun SimpleScaffold(doc: Document?, onBack: () -> Unit, onOcr: (() -> Uni
                 navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.action_back)) } },
                 actions = {
                     if (doc != null) {
-                        if (onOcr != null) {
-                            IconButton(onClick = onOcr) { Icon(Icons.Outlined.DocumentScanner, stringResource(R.string.action_ocr)) }
-                        }
                         IconButton(onClick = { ExternalActions.share(context, listOf(doc.uri to doc.mimeType)) }) {
                             Icon(Icons.Outlined.Share, stringResource(R.string.action_share))
                         }
@@ -142,6 +148,16 @@ private fun SimpleScaffold(doc: Document?, onBack: () -> Unit, onOcr: (() -> Uni
                     }
                 },
             )
+        },
+        bottomBar = {
+            if (doc != null && (tools != null || onOcr != null)) {
+                Surface(color = MaterialTheme.colorScheme.surface, shadowElevation = 6.dp) {
+                    ToolStrip(Modifier.fillMaxWidth().navigationBarsPadding(), contentPadding = PaddingValues(12.dp)) {
+                        if (onOcr != null) ToolChip(Icons.Outlined.DocumentScanner, stringResource(R.string.action_ocr), onOcr)
+                        tools?.invoke(doc)
+                    }
+                }
+            }
         },
     ) { padding ->
         Box(Modifier.padding(padding).fillMaxSize()) { content() }

@@ -40,7 +40,7 @@
     <string name="selected_n">%d selected</string>
     <string name="trash_note">Items in Trash are removed from the library after 30 days. Original files on your phone are not deleted.</string>
     <string name="empty_library_title">Nothing here yet</string>
-    <string name="empty_library_body">Tap “Open document” to add files from your phone.</string>
+    <string name="empty_library_body">Tap “Open file” to add documents from your phone. Long-press a file to select several at once.</string>
     <string name="empty_search_title">No results</string>
     <string name="empty_search_body">Try another keyword.</string>
     <string name="remove_title">Remove from library?</string>
@@ -201,7 +201,7 @@
     <string name="ocr_pick_body">Photos of documents, receipts, book pages… Pick several — each becomes a page.</string>
     <string name="ocr_pick_images">Choose images</string>
     <string name="ocr_add_images">Add images</string>
-    <string name="ocr_images_n">%d images selected</string>
+    <string name="ocr_images_n">Images selected: %d</string>
     <string name="ocr_pages">Pages to recognize</string>
     <string name="ocr_all_pages">All (%d pages)</string>
     <string name="ocr_page_range">Pages</string>
@@ -313,8 +313,8 @@
     <string name="sign_note">Sign with your finger. The signature stays on this device.</string>
     <string name="pdf_studio">PDF Studio</string>
     <string name="pdf_tab_pages">Pages</string>
-    <string name="pdf_tab_annotate">Annotate &amp; Sign</string>
-    <string name="pdf_tab_security">Security &amp; Optimize</string>
+    <string name="pdf_tab_annotate">Annotate</string>
+    <string name="pdf_tab_security">Security</string>
     <string name="pdf_save_new">Save as new</string>
     <string name="pdf_save_note">The original stays untouched. The result is saved as a new document under “Edited”.</string>
     <string name="pdf_save_encrypted_note">The original is password-protected: the new copy will NOT have a password unless you set one in Security.</string>
@@ -482,4 +482,12 @@
     <string name="tr_choose_again">Choose again</string>
     <string name="tr_running">Translating…</string>
     <string name="tr_translate_result">Translate result</string>
+    <string name="action_done">Done</string>
+    <string name="settings_language_packs_desc">Download or remove offline translation languages</string>
+    <string name="settings_cache_cleared">Cache cleared</string>
+    <string name="cv_group_pdf">From PDF</string>
+    <string name="cv_group_image">From images</string>
+    <string name="cv_group_doc">From Word &amp; text</string>
+    <string name="cv_group_sheet">Spreadsheets</string>
+    <string name="cv_group_slide">Presentations</string>
 </resources>

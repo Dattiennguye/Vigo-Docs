@@ -41,7 +41,12 @@ adb shell cmd locale get-app-locales $PKG 2>&1 | tee -a "$LOG"
 tap "Tiếp|Next" && shot onboarding-2 1
 tap "Tiếp|Next" && shot onboarding-3 1
 tap "Bắt đầu|Get started" || tap "Bỏ qua|Skip"
-shot home 2
+# AppCompat xoá ngôn ngữ riêng của app ở lần mở đầu tiên → đặt lại tiếng Việt rồi mở lại app
+adb shell cmd locale set-app-locales $PKG --user 0 --locales vi 2>&1 | tee -a "$LOG"
+adb shell am force-stop $PKG; sleep 1
+adb shell am start -W -n $PKG/.MainActivity >/dev/null
+adb shell cmd locale get-app-locales $PKG --user 0 2>&1 | tee -a "$LOG"
+shot home 3
 tap "Tài liệu|Documents"; shot tab-tai-lieu
 tap "Lịch sử|History"; shot tab-lich-su
 tap "Cài đặt|Settings"; shot tab-cai-dat; swipe_up; shot tab-cai-dat-2

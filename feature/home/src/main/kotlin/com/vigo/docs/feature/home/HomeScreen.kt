@@ -250,19 +250,7 @@ private fun ToolTile(tool: Tool, modifier: Modifier, onClick: () -> Unit) {
             .clickable(interactionSource = interaction, indication = ripple(), onClick = onClick),
     ) {
         Box(Modifier.fillMaxSize().padding(horizontal = 4.dp, vertical = 12.dp)) {
-            if (!tool.ready) {
-                Text(
-                    stringResource(R.string.badge_soon),
-                    fontSize = 9.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.align(Alignment.TopEnd).padding(end = 2.dp)
-                        .clip(RoundedCornerShape(6.dp))
-                        .background(MaterialTheme.colorScheme.surfaceVariant)
-                        .padding(horizontal = 5.dp, vertical = 1.dp),
-                )
-            }
-            Column(Modifier.align(Alignment.Center).padding(top = if (tool.ready) 0.dp else 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
                 Box(
                     Modifier.size(42.dp).clip(RoundedCornerShape(14.dp)).background(tool.tint.copy(alpha = 0.12f)),
                     contentAlignment = Alignment.Center,
@@ -272,7 +260,21 @@ private fun ToolTile(tool: Tool, modifier: Modifier, onClick: () -> Unit) {
                     stringResource(tool.title),
                     style = MaterialTheme.typography.labelMedium.copy(lineHeight = 15.sp),
                     textAlign = TextAlign.Center,
+                    color = if (tool.ready) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                if (!tool.ready) {
+                    // nhãn "Sắp có" nằm dưới tên, không đè lên biểu tượng khi phóng to chữ
+                    Text(
+                        stringResource(R.string.badge_soon),
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 3.dp)
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(MaterialTheme.colorScheme.surfaceVariant)
+                            .padding(horizontal = 6.dp, vertical = 1.dp),
+                    )
+                }
             }
         }
     }

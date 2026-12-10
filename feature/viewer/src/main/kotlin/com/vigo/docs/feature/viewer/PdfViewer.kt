@@ -1,5 +1,7 @@
 package com.vigo.docs.feature.viewer
 
+import com.vigo.docs.core.designsystem.ToolChip
+import com.vigo.docs.core.designsystem.ToolStrip
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -175,7 +177,6 @@ internal fun PdfViewer(
                         if (state.kind != PdfKind.SCANNED) {
                             IconButton(onClick = { showSearch = true }) { Icon(Icons.Outlined.Search, stringResource(R.string.action_search)) }
                         }
-                        extraTools(doc)
                         Box {
                             IconButton(onClick = { menu = true }) { Icon(Icons.Outlined.MoreVert, stringResource(R.string.action_more)) }
                             DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
@@ -235,8 +236,15 @@ internal fun PdfViewer(
 
         AnimatedVisibility(barsVisible, enter = fadeIn(), exit = fadeOut(), modifier = Modifier.align(Alignment.BottomCenter)) {
             Surface(color = MaterialTheme.colorScheme.surface.copy(alpha = 0.97f), modifier = Modifier.fillMaxWidth()) {
+              Column(Modifier.navigationBarsPadding()) {
+                // Công cụ có nhãn rõ ràng thay cho hàng biểu tượng chật trên thanh tiêu đề
+                ToolStrip(Modifier.fillMaxWidth().padding(top = 8.dp)) {
+                    ToolChip(Icons.Outlined.DocumentScanner, stringResource(R.string.action_ocr), { onOcr(doc.id) })
+                    extraTools(doc)
+                    ToolChip(Icons.Outlined.Share, stringResource(R.string.action_share), { ExternalActions.share(context, listOf(doc.uri to doc.mimeType)) })
+                }
                 Row(
-                    Modifier.navigationBarsPadding().padding(horizontal = 16.dp, vertical = 6.dp),
+                    Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
@@ -259,6 +267,7 @@ internal fun PdfViewer(
                         )
                     }
                 }
+              }
             }
         }
     }

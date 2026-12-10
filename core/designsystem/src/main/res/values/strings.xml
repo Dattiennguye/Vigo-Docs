@@ -40,7 +40,7 @@
     <string name="selected_n">Đã chọn %d</string>
     <string name="trash_note">Tài liệu trong thùng rác tự xóa khỏi thư viện sau 30 ngày. Tệp gốc trên điện thoại không bị xóa.</string>
     <string name="empty_library_title">Chưa có tài liệu</string>
-    <string name="empty_library_body">Bấm “Mở tài liệu” để thêm tệp từ điện thoại.</string>
+    <string name="empty_library_body">Bấm “Mở tệp” để thêm tài liệu từ điện thoại. Giữ lâu một tệp để chọn nhiều tệp cùng lúc.</string>
     <string name="empty_search_title">Không tìm thấy</string>
     <string name="empty_search_body">Thử từ khóa khác. Có thể gõ không dấu.</string>
     <string name="remove_title">Xóa khỏi thư viện?</string>
@@ -201,7 +201,7 @@
     <string name="ocr_pick_body">Ảnh chụp giấy tờ, hóa đơn, trang sách… Có thể chọn nhiều ảnh, mỗi ảnh thành một trang.</string>
     <string name="ocr_pick_images">Chọn ảnh</string>
     <string name="ocr_add_images">Thêm ảnh</string>
-    <string name="ocr_images_n">%d ảnh đã chọn</string>
+    <string name="ocr_images_n">Đã chọn %d ảnh</string>
     <string name="ocr_pages">Trang cần nhận dạng</string>
     <string name="ocr_all_pages">Tất cả (%d trang)</string>
     <string name="ocr_page_range">Từ trang</string>
@@ -313,8 +313,8 @@
     <string name="sign_note">Ký bằng ngón tay trong khung. Chữ ký chỉ lưu trên máy, dùng để đóng lên tài liệu.</string>
     <string name="pdf_studio">PDF Studio</string>
     <string name="pdf_tab_pages">Trang</string>
-    <string name="pdf_tab_annotate">Chú thích &amp; Ký</string>
-    <string name="pdf_tab_security">Bảo mật &amp; Tối ưu</string>
+    <string name="pdf_tab_annotate">Ghi chú &amp; Ký</string>
+    <string name="pdf_tab_security">Bảo mật</string>
     <string name="pdf_save_new">Lưu bản mới</string>
     <string name="pdf_save_note">Bản gốc được giữ nguyên. Kết quả lưu thành tài liệu mới trong “Đã chỉnh sửa”.</string>
     <string name="pdf_save_encrypted_note">Bản gốc có mật khẩu: bản mới sẽ KHÔNG có mật khẩu trừ khi bạn đặt lại ở tab Bảo mật.</string>
@@ -482,4 +482,12 @@
     <string name="tr_choose_again">Chọn lại</string>
     <string name="tr_running">Đang dịch…</string>
     <string name="tr_translate_result">Dịch kết quả</string>
+    <string name="action_done">Xong</string>
+    <string name="settings_language_packs_desc">Tải hoặc xoá ngôn ngữ dịch ngoại tuyến</string>
+    <string name="settings_cache_cleared">Đã dọn bộ nhớ đệm</string>
+    <string name="cv_group_pdf">Từ PDF</string>
+    <string name="cv_group_image">Từ ảnh</string>
+    <string name="cv_group_doc">Từ Word &amp; văn bản</string>
+    <string name="cv_group_sheet">Bảng tính</string>
+    <string name="cv_group_slide">Trình chiếu</string>
 </resources>
