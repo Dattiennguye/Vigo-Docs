@@ -86,6 +86,8 @@ data class QuickUi(
     val translating: Boolean = false,
     val missing: List<String> = emptyList(),
     val unknown: Boolean = false,
+    /** Văn bản đã ở sẵn ngôn ngữ đích */
+    val sameLang: Boolean = false,
     val recognizing: Boolean = false,
 )
 
@@ -131,13 +133,14 @@ class QuickTranslateViewModel @Inject constructor(
 
     private suspend fun translateNow() {
         val s = _ui.value
-        if (s.input.isBlank()) { _ui.update { it.copy(output = "", detected = null, missing = emptyList(), unknown = false) }; return }
+        if (s.input.isBlank()) { _ui.update { it.copy(output = "", detected = null, missing = emptyList(), unknown = false, sameLang = false) }; return }
         _ui.update { it.copy(translating = true, unknown = false) }
         val from = if (s.from == AUTO) engine.detect(s.input) else s.from
-        if (from == null) { _ui.update { it.copy(translating = false, unknown = true, detected = null) }; return }
+        if (from == null) { _ui.update { it.copy(translating = false, unknown = true, detected = null, sameLang = false) }; return }
+        if (from == s.to) { _ui.update { it.copy(translating = false, output = "", detected = from, sameLang = true, missing = emptyList()) }; return }
         try {
             val out = engine.translate(s.input, from, s.to)
-            _ui.update { it.copy(output = out, detected = from, missing = emptyList(), translating = false) }
+            _ui.update { it.copy(output = out, detected = from, missing = emptyList(), translating = false, sameLang = false) }
         } catch (e: ModelMissingException) {
             _ui.update { it.copy(missing = e.languages, detected = from, translating = false) }
         } catch (e: Exception) {

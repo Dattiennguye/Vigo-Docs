@@ -490,4 +490,8 @@
     <string name="cv_group_doc">Từ Word &amp; văn bản</string>
     <string name="cv_group_sheet">Bảng tính</string>
     <string name="cv_group_slide">Trình chiếu</string>
+    <string name="tr_same_lang">Văn bản này đã là %1$s. Hãy chọn ngôn ngữ khác để dịch sang.</string>
+    <string name="tr_translate_to">Dịch sang %1$s</string>
+    <string name="tr_same_lang_pick">Ngôn ngữ nguồn và đích đang giống nhau.</string>
+    <string name="tr_same_lang_doc">Tài liệu này đã là %1$s. Hãy chọn ngôn ngữ đích khác rồi dịch lại.</string>
 </resources>

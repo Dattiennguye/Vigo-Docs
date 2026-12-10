@@ -109,7 +109,7 @@ home
 note "== Chuyển Word sang PDF"
 tap "Chuyển đổi|Convert" && tap "Word sang PDF|Word to PDF" && {
   shot chuyen-word-pdf 2
-  tap "Từ thư viện|From library" && tap "bao-cao.docx" && shot chuyen-word-pdf-chon 2
+  tap "Từ thư viện|From library" && tap "bao-cao.docx" && tap "Thêm|Add" && shot chuyen-word-pdf-chon 2
   tap "Chuyển đổi|Convert" 1 || tap "Chuyển đổi|Convert"
   sleep 15; shot chuyen-word-pdf-ket-qua 2
 }

@@ -266,6 +266,19 @@ fun TranslateScreen(
 
             if (ui.missing.isNotEmpty()) MissingModelsCard(ui.missing, viewModel.models) { viewModel.downloadMissing(it) }
             if (ui.unknown) Text(stringResource(R.string.tr_unknown_lang), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+            if (ui.sameLang && ui.detected != null) {
+                // Văn bản đã là ngôn ngữ đích → gợi ý một chạm đổi đích
+                val alt = if (ui.to == "en") "vi" else "en"
+                Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.secondaryContainer, modifier = Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(14.dp)) {
+                        Text(stringResource(R.string.tr_same_lang, languageName(ui.detected!!)), style = MaterialTheme.typography.bodyMedium)
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
+                            Button(onClick = { viewModel.setTo(alt) }) { Text(stringResource(R.string.tr_translate_to, languageName(alt))) }
+                            OutlinedButton(onClick = { pickTo = true }) { Text(stringResource(R.string.tr_choose_language)) }
+                        }
+                    }
+                }
+            }
 
             // ---- kết quả ----
             AnimatedVisibility(ui.output.isNotEmpty() || ui.translating, enter = fadeIn(), exit = fadeOut()) {
@@ -395,7 +408,7 @@ fun TranslateDocScreen(onBack: () -> Unit, onJob: (String) -> Unit, viewModel: T
         bottomBar = {
             Surface(shadowElevation = 8.dp, color = MaterialTheme.colorScheme.surface) {
                 Button(
-                    enabled = (ui.document != null || ui.ocrId != null) && missing.isEmpty() && !ui.importing,
+                    enabled = (ui.document != null || ui.ocrId != null) && missing.isEmpty() && !ui.importing && !(ui.from != AUTO && ui.from == ui.to),
                     onClick = { viewModel.start()?.let(onJob) },
                     modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(16.dp).height(52.dp),
                 ) { Text(stringResource(R.string.tr_start)) }
@@ -422,6 +435,9 @@ fun TranslateDocScreen(onBack: () -> Unit, onJob: (String) -> Unit, viewModel: T
                 LanguageButton(ui.to, false, Modifier.weight(1f)) { pickTo = true }
             }
             if (missing.isNotEmpty()) MissingModelsCard(missing, viewModel.models) { viewModel.models.download(missing, it) }
+            if (ui.from != AUTO && ui.from == ui.to) {
+                Text(stringResource(R.string.tr_same_lang_pick), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+            }
 
             val outputs = when (d?.format) {
                 DocFormat.XLSX, DocFormat.CSV -> listOf(TranslateOutput.XLSX, TranslateOutput.PDF)
@@ -487,6 +503,7 @@ fun TranslateJobScreen(onBack: () -> Unit, onOpenDocument: (Long) -> Unit, onRet
                         err == "PARSE" -> stringResource(R.string.cv_err_parse)
                         err == "RANGE" -> stringResource(R.string.cv_err_range)
                         err == "UNSUPPORTED" -> stringResource(R.string.tr_unsupported)
+                        err.startsWith("SAME_LANG:") -> stringResource(R.string.tr_same_lang_doc, languageName(err.removePrefix("SAME_LANG:")))
                         else -> stringResource(R.string.cv_err_generic)
                     },
                     textAlign = TextAlign.Center,
@@ -494,7 +511,7 @@ fun TranslateJobScreen(onBack: () -> Unit, onOpenDocument: (Long) -> Unit, onRet
                 Spacer(Modifier.height(16.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     OutlinedButton(onClick = onBack) { Text(stringResource(R.string.action_back)) }
-                    if (err.startsWith("MODELS:") || err == "UNKNOWN_LANG") Button(onClick = onRetry) { Text(stringResource(R.string.tr_choose_again)) }
+                    if (err.startsWith("MODELS:") || err == "UNKNOWN_LANG" || err.startsWith("SAME_LANG:")) Button(onClick = onRetry) { Text(stringResource(R.string.tr_choose_again)) }
                 }
             }
             JobStatus.CANCELLED -> LaunchedEffect(Unit) { onBack() }

@@ -151,6 +151,8 @@ class TranslateJobsImpl @Inject constructor(
         val content = load(r)
         val sample = sampleText(content)
         val from = r.from ?: engine.detect(sample) ?: throw LanguageUnknownException()
+        // Dịch sang chính ngôn ngữ của tài liệu thì vô nghĩa → báo rõ thay vì tạo bản sao y hệt
+        if (from == r.to) throw TranslateFailure("SAME_LANG:$from")
         update(id) { it.copy(detected = from, total = countUnits(content)) }
 
         suspend fun tr(text: String): String {

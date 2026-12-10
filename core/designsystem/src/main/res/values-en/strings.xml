@@ -490,4 +490,8 @@
     <string name="cv_group_doc">From Word &amp; text</string>
     <string name="cv_group_sheet">Spreadsheets</string>
     <string name="cv_group_slide">Presentations</string>
+    <string name="tr_same_lang">This text is already in %1$s. Choose another language to translate into.</string>
+    <string name="tr_translate_to">Translate to %1$s</string>
+    <string name="tr_same_lang_pick">Source and target languages are the same.</string>
+    <string name="tr_same_lang_doc">This document is already in %1$s. Choose a different target language and try again.</string>
 </resources>
