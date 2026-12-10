@@ -45,6 +45,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -145,6 +146,9 @@ private fun String?.isTab() = this != null && tabs.any { substringBefore('?') ==
 private fun String?.isViewer() = this != null && (startsWith("viewer") || startsWith("ocr/studio") || startsWith("office") || startsWith("pdf/studio"))
 
 private const val NAV_MS = 300
+private const val KEY_LEFT_AT = "left_at"
+/** Quay lại app trong vòng 30 phút: giữ nguyên màn hình đang làm; lâu hơn: về Trang chủ. */
+private const val SESSION_TIMEOUT_MS = 30 * 60 * 1000L
 
 @Composable
 fun VigoNavHost(showOnboarding: Boolean, openRequests: Flow<OpenRequest>, importing: Boolean = false) {
@@ -157,6 +161,42 @@ fun VigoNavHost(showOnboarding: Boolean, openRequests: Flow<OpenRequest>, import
     val backStack by nav.currentBackStackEntryAsState()
     val currentRoute = backStack?.destination?.route.orEmpty()
     val showBar = tabs.any { currentRoute.substringBefore('?') == it.baseRoute }
+
+    // Rời app quá lâu → mở lại ở Trang chủ thay vì màn hình cũ.
+    // (Trình sửa Word/PDF có thể còn thay đổi chưa lưu nên được giữ nguyên.)
+    var resetToHome by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+    androidx.compose.runtime.DisposableEffect(lifecycleOwner) {
+        val prefs = context.getSharedPreferences("session", android.content.Context.MODE_PRIVATE)
+        val obs = androidx.lifecycle.LifecycleEventObserver { _, e ->
+            when (e) {
+                androidx.lifecycle.Lifecycle.Event.ON_STOP -> {
+                    val changing = (context as? android.app.Activity)?.isChangingConfigurations == true
+                    if (!changing) prefs.edit().putLong(KEY_LEFT_AT, System.currentTimeMillis()).apply()
+                }
+                androidx.lifecycle.Lifecycle.Event.ON_START -> {
+                    val left = prefs.getLong(KEY_LEFT_AT, 0L)
+                    prefs.edit().remove(KEY_LEFT_AT).apply()
+                    if (left > 0 && System.currentTimeMillis() - left > SESSION_TIMEOUT_MS) resetToHome = true
+                }
+                else -> Unit
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(obs)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(obs) }
+    }
+    LaunchedEffect(resetToHome) {
+        if (!resetToHome) return@LaunchedEffect
+        resetToHome = false
+        val route = nav.currentDestination?.route.orEmpty()
+        val keep = route == Routes.ONBOARDING || route == Routes.HOME || route == Routes.OFFICE || route == Routes.PDF_STUDIO
+        if (!keep) {
+            nav.navigate(Routes.HOME) {
+                popUpTo(nav.graph.id) { inclusive = true }
+                launchSingleTop = true
+            }
+        }
+    }
 
     LaunchedEffect(Unit) {
         openRequests.collect { req ->
