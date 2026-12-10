@@ -1,6 +1,7 @@
 """In toạ độ tâm của phần tử giao diện có text / content-desc khớp (ưu tiên khớp chính xác)."""
 import re, sys, xml.etree.ElementTree as ET
-path, want = sys.argv[1], sys.argv[2].lower()
+path = sys.argv[1]
+wants = [w.strip().lower() for w in sys.argv[2].split('|') if w.strip()]
 nth = int(sys.argv[3]) if len(sys.argv) > 3 else 0
 try:
     root = ET.parse(path).getroot()
@@ -17,9 +18,9 @@ for n in root.iter('node'):
             continue
         x1, y1, x2, y2 = map(int, m.groups())
         c = ((x1 + x2) // 2, (y1 + y2) // 2)
-        if v == want:
+        if v in wants:
             exact.append(c)
-        elif want in v:
+        elif any(w in v for w in wants):
             part.append(c)
 res = exact or part
 if len(res) <= nth:

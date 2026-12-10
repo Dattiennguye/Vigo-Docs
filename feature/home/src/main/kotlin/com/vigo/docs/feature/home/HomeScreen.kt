@@ -26,7 +26,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -174,7 +176,8 @@ fun HomeScreen(
                     }
                     Spacer(Modifier.height(12.dp))
                     tools.chunked(4).forEachIndexed { r, row ->
-                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(bottom = 12.dp)) {
+                        // Các ô cùng hàng cao bằng nhau, cao theo nội dung (không cắt chữ khi phóng to cỡ chữ)
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(bottom = 10.dp).height(IntrinsicSize.Min)) {
                             row.forEachIndexed { c, t ->
                                 ToolTile(
                                     tool = t,
@@ -240,35 +243,35 @@ private fun ToolTile(tool: Tool, modifier: Modifier, onClick: () -> Unit) {
         color = MaterialTheme.colorScheme.surface,
         shadowElevation = 1.dp,
         modifier = modifier
-            .aspectRatio(1f)
+            .fillMaxHeight()
+            .heightIn(min = 92.dp)
             .pressScale(interaction, 0.93f)
             .clip(MaterialTheme.shapes.medium)
             .clickable(interactionSource = interaction, indication = ripple(), onClick = onClick),
     ) {
-        Box(Modifier.fillMaxSize().padding(10.dp)) {
+        Box(Modifier.fillMaxSize().padding(horizontal = 4.dp, vertical = 12.dp)) {
             if (!tool.ready) {
                 Text(
                     stringResource(R.string.badge_soon),
                     fontSize = 9.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.align(Alignment.TopEnd)
+                    modifier = Modifier.align(Alignment.TopEnd).padding(end = 2.dp)
                         .clip(RoundedCornerShape(6.dp))
                         .background(MaterialTheme.colorScheme.surfaceVariant)
                         .padding(horizontal = 5.dp, vertical = 1.dp),
                 )
             }
-            Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
+            Column(Modifier.align(Alignment.Center).padding(top = if (tool.ready) 0.dp else 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Box(
-                    Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).background(tool.tint.copy(alpha = 0.12f)),
+                    Modifier.size(42.dp).clip(RoundedCornerShape(14.dp)).background(tool.tint.copy(alpha = 0.12f)),
                     contentAlignment = Alignment.Center,
                 ) { Icon(tool.icon, null, tint = tool.tint) }
                 Spacer(Modifier.height(8.dp))
                 Text(
                     stringResource(tool.title),
-                    style = MaterialTheme.typography.labelMedium,
+                    style = MaterialTheme.typography.labelMedium.copy(lineHeight = 15.sp),
                     textAlign = TextAlign.Center,
-                    maxLines = 2,
                 )
             }
         }

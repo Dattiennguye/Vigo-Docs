@@ -7,10 +7,10 @@
     <string name="home_recent">Gần đây</string>
     <string name="home_empty_title">Chưa có tài liệu nào</string>
     <string name="home_empty_body">Mở PDF, Word, Excel, ảnh… từ điện thoại. VIGO Docs chỉ đọc tệp, không thay đổi bản gốc.</string>
-    <string name="tool_open">Mở tài liệu</string>
+    <string name="tool_open">Mở tệp</string>
     <string name="tool_scan">Quét tài liệu</string>
-    <string name="tool_ocr">OCR hình ảnh</string>
-    <string name="tool_edit_pdf">Chỉnh sửa PDF</string>
+    <string name="tool_ocr">Chữ từ ảnh</string>
+    <string name="tool_edit_pdf">Sửa PDF</string>
     <string name="tool_convert">Chuyển đổi</string>
     <string name="tool_ai">Hỏi AI</string>
     <string name="badge_soon">Sắp có</string>

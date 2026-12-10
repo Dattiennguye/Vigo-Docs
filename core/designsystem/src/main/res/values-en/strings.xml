@@ -7,9 +7,9 @@
     <string name="home_recent">Recent</string>
     <string name="home_empty_title">No documents yet</string>
     <string name="home_empty_body">Open PDFs, Word, Excel, images… from your phone. VIGO Docs only reads files and never changes the originals.</string>
-    <string name="tool_open">Open document</string>
-    <string name="tool_scan">Scan document</string>
-    <string name="tool_ocr">Image OCR</string>
+    <string name="tool_open">Open file</string>
+    <string name="tool_scan">Scan</string>
+    <string name="tool_ocr">Image to text</string>
     <string name="tool_edit_pdf">Edit PDF</string>
     <string name="tool_convert">Convert</string>
     <string name="tool_ai">Ask AI</string>
