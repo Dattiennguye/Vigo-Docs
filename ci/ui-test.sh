@@ -7,7 +7,7 @@ LOG="$OUT/steps.log"; : > "$LOG"
 note(){ echo "[$(date +%T)] $*" | tee -a "$LOG"; }
 N=0
 shot(){ sleep "${2:-2}"; N=$((N+1)); local f; f=$(printf "%02d-%s" "$N" "$1"); adb exec-out screencap -p > "$OUT/shots/$f.png"; adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml "$OUT/shots/$f.xml" >/dev/null 2>&1; note "shot $f"; }
-dump(){ adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1; }
+dump(){ rm -f /tmp/ui.xml; adb shell rm -f /sdcard/ui.xml; local o; o=$(adb shell uiautomator dump /sdcard/ui.xml 2>&1); adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1 || note "dump lỗi: $o"; }
 tap(){ # tap "chữ" [thứ tự]
   dump; local xy; xy=$(python3 ci/find.py /tmp/ui.xml "$1" "${2:-0}") || { note "KHÔNG THẤY: $1"; return 1; }
   adb shell input tap $xy; note "tap '$1' @ $xy"; sleep 1.5; }
@@ -35,6 +35,8 @@ note "== khởi động lần đầu"
 T0=$(date +%s%N)
 adb shell am start -W -n $PKG/.MainActivity | tee -a "$LOG"
 shot onboarding-1 2
+dump; note "dump thử: $(head -c 600 /tmp/ui.xml 2>/dev/null)"
+adb shell cmd locale get-app-locales $PKG 2>&1 | tee -a "$LOG"
 tap "Tiếp" && shot onboarding-2 1
 tap "Tiếp" && shot onboarding-3 1
 tap "Bắt đầu" || tap "Bỏ qua"
