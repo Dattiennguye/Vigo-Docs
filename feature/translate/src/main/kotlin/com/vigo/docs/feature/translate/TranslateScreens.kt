@@ -1,5 +1,6 @@
 package com.vigo.docs.feature.translate
 
+import androidx.compose.foundation.layout.navigationBarsPadding
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -391,6 +392,15 @@ fun TranslateDocScreen(onBack: () -> Unit, onJob: (String) -> Unit, viewModel: T
                 navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.action_back)) } },
             )
         },
+        bottomBar = {
+            Surface(shadowElevation = 8.dp, color = MaterialTheme.colorScheme.surface) {
+                Button(
+                    enabled = (ui.document != null || ui.ocrId != null) && missing.isEmpty() && !ui.importing,
+                    onClick = { viewModel.start()?.let(onJob) },
+                    modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(16.dp).height(52.dp),
+                ) { Text(stringResource(R.string.tr_start)) }
+            }
+        },
     ) { padding ->
         Column(Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             val d = ui.document
@@ -436,11 +446,6 @@ fun TranslateDocScreen(onBack: () -> Unit, onJob: (String) -> Unit, viewModel: T
             Surface(shape = RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.surfaceVariant) {
                 Text(stringResource(R.string.tr_doc_note), style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(12.dp))
             }
-            Button(
-                enabled = (d != null || ui.ocrId != null) && missing.isEmpty() && !ui.importing,
-                onClick = { viewModel.start()?.let(onJob) },
-                modifier = Modifier.fillMaxWidth().height(52.dp),
-            ) { Text(stringResource(R.string.tr_start)) }
         }
     }
     if (pickFrom) LanguagePickerDialog(viewModel.models, ui.from, true, { pickFrom = false }) { l -> viewModel.set { it.copy(from = l) }; pickFrom = false }

@@ -1,5 +1,6 @@
 package com.vigo.docs.feature.convert
 
+import androidx.compose.foundation.layout.navigationBarsPadding
 import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -219,6 +220,20 @@ fun ConvertSetupScreen(onBack: () -> Unit, onJob: (String) -> Unit, viewModel: C
                 navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.action_back)) } },
             )
         },
+        bottomBar = {
+            Surface(shadowElevation = 8.dp, color = MaterialTheme.colorScheme.surface) {
+                Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(16.dp)) {
+                    if (type == ConversionType.MERGE_PDF && ui.inputs.size < 2) {
+                        Text(stringResource(R.string.cv_merge_need_two), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(bottom = 8.dp))
+                    }
+                    Button(
+                        enabled = ui.inputs.isNotEmpty() && !ui.importing && (type != ConversionType.MERGE_PDF || ui.inputs.size >= 2),
+                        onClick = { viewModel.start()?.let(onJob) },
+                        modifier = Modifier.fillMaxWidth().height(52.dp),
+                    ) { Text(stringResource(R.string.cv_start)) }
+                }
+            }
+        },
     ) { padding ->
         Column(Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
             Text(stringResource(R.string.cv_inputs, ui.inputs.size), style = MaterialTheme.typography.titleSmall)
@@ -305,15 +320,6 @@ fun ConvertSetupScreen(onBack: () -> Unit, onJob: (String) -> Unit, viewModel: C
                         }
                     }
                 }
-            }
-            Spacer(Modifier.height(16.dp))
-            Button(
-                enabled = ui.inputs.isNotEmpty() && !ui.importing && (type != ConversionType.MERGE_PDF || ui.inputs.size >= 2),
-                onClick = { viewModel.start()?.let(onJob) },
-                modifier = Modifier.fillMaxWidth().height(52.dp),
-            ) { Text(stringResource(R.string.cv_start)) }
-            if (type == ConversionType.MERGE_PDF && ui.inputs.size < 2) {
-                Text(stringResource(R.string.cv_merge_need_two), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp))
             }
         }
     }

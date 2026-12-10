@@ -97,6 +97,24 @@ tap "Tải về|Download" && { sleep 40; shot dich-tai-goi 1; }
 shot dich-ket-qua 3
 back; home
 
+note "== Dịch tài liệu Word (gói tiếng Việt đã tải ở bước trên)"
+tap "Dịch|Translate" && tap "Dịch tài liệu|Translate a document" && {
+  shot dich-tai-lieu 2
+  tap "Từ thư viện|From library" && tap "bao-cao.docx" && shot dich-tai-lieu-chon 2
+  tap "Bắt đầu dịch|Start translating" && shot dich-tai-lieu-chay 3
+  sleep 20; shot dich-tai-lieu-ket-qua 2
+}
+home
+
+note "== Chuyển Word sang PDF"
+tap "Chuyển đổi|Convert" && tap "Word sang PDF|Word to PDF" && {
+  shot chuyen-word-pdf 2
+  tap "Từ thư viện|From library" && tap "bao-cao.docx" && shot chuyen-word-pdf-chon 2
+  tap "Chuyển đổi|Convert" 1 || tap "Chuyển đổi|Convert"
+  sleep 15; shot chuyen-word-pdf-ket-qua 2
+}
+home
+
 note "== Quét"
 tap "Quét tài liệu|Scan" && shot quet 5
 back; back; home
