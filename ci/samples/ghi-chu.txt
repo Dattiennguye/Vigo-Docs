@@ -1,0 +1,5 @@
+Ghi chú mua sắm
+- Sữa
+- Bánh mì
+- Trứng
+Hello world, this is an English note for translation testing.
