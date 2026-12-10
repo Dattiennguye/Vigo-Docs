@@ -494,4 +494,18 @@
     <string name="tr_translate_to">Dịch sang %1$s</string>
     <string name="tr_same_lang_pick">Ngôn ngữ nguồn và đích đang giống nhau.</string>
     <string name="tr_same_lang_doc">Tài liệu này đã là %1$s. Hãy chọn ngôn ngữ đích khác rồi dịch lại.</string>
+    <string name="font_sans">Arial</string>
+    <string name="font_serif">Times New Roman</string>
+    <string name="font_mono">Courier</string>
+    <string name="fmt_font">Kiểu chữ</string>
+    <string name="fmt_smaller">Chữ nhỏ hơn</string>
+    <string name="fmt_larger">Chữ to hơn</string>
+    <string name="fmt_align_left">Căn trái</string>
+    <string name="fmt_align_center">Căn giữa</string>
+    <string name="fmt_align_right">Căn phải</string>
+    <string name="fmt_align_justify">Căn đều hai bên</string>
+    <string name="fmt_bold">Đậm</string>
+    <string name="fmt_italic">Nghiêng</string>
+    <string name="fmt_title">Định dạng chữ</string>
+    <string name="fmt_pick_paragraph">Chạm vào một đoạn để chỉnh kiểu chữ, cỡ chữ, căn lề</string>
 </resources>

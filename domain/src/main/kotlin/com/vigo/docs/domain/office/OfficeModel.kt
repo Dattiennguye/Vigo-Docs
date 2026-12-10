@@ -8,6 +8,8 @@ data class TextRun(
     val underline: Boolean = false,
     val sizePt: Float? = null,
     val colorArgb: Int? = null,
+    /** Kiểu chữ (null = mặc định của tài liệu) */
+    val font: com.vigo.docs.domain.model.TextFont? = null,
 )
 
 enum class ParaAlign { LEFT, CENTER, RIGHT, JUSTIFY }

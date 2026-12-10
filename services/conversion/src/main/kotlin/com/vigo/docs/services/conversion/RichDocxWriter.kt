@@ -74,6 +74,7 @@ object RichDocxWriter {
 
     private fun run(r: TextRun): String {
         val rPr = buildString {
+            r.font?.let { val f = it.docxName; append("""<w:rFonts w:ascii="$f" w:hAnsi="$f" w:cs="$f"/>""") }
             if (r.bold) append("<w:b/>")
             if (r.italic) append("<w:i/>")
             if (r.underline) append("""<w:u w:val="single"/>""")

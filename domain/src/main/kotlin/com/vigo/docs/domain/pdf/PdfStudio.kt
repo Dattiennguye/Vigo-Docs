@@ -22,7 +22,13 @@ sealed interface Stamp {
     val page: Int
     data class Ink(override val page: Int, val strokes: List<List<NPoint>>, val argb: Int, val widthPt: Float) : Stamp
     data class Mark(override val page: Int, val rect: NRect, val kind: MarkKind, val argb: Int) : Stamp
-    data class TextBox(override val page: Int, val rect: NRect, val text: String, val sizePt: Float, val argb: Int, val note: Boolean = false) : Stamp
+    data class TextBox(
+        override val page: Int, val rect: NRect, val text: String, val sizePt: Float, val argb: Int, val note: Boolean = false,
+        val font: com.vigo.docs.domain.model.TextFont = com.vigo.docs.domain.model.TextFont.SANS,
+        val bold: Boolean = false,
+        val italic: Boolean = false,
+        val align: com.vigo.docs.domain.ocr.Align = com.vigo.docs.domain.ocr.Align.LEFT,
+    ) : Stamp
     /** Ảnh hoặc chữ ký (PNG trong suốt) */
     data class Picture(override val page: Int, val rect: NRect, val imagePath: String) : Stamp
 }

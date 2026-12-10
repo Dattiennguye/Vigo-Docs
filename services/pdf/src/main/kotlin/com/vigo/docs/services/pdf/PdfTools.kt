@@ -222,6 +222,7 @@ class PdfTools @Inject constructor(@ApplicationContext private val context: Cont
     /** "Làm phẳng" chú thích / chữ / ảnh / chữ ký vào nội dung trang. */
     fun stamp(src: File, out: File, stamps: List<Stamp>) = edit(src, out) { d ->
         val font by lazy { font(d) }
+        val fonts = PdfFonts(context, d)
         stamps.groupBy { it.page }.forEach { (pageIndex, items) ->
             val page = d.getPage(pageIndex)
             val box = page.cropBox
@@ -230,7 +231,7 @@ class PdfTools @Inject constructor(@ApplicationContext private val context: Cont
             PDPageContentStream(d, page, PDPageContentStream.AppendMode.APPEND, true, true).use { cs ->
                 cs.saveGraphicsState()
                 cs.transform(displayToUser(rot, box))
-                for (s in items) drawStamp(d, cs, s, dw, dh) { font }
+                for (s in items) drawStamp(d, cs, s, dw, dh, fonts) { font }
                 cs.restoreGraphicsState()
             }
         }
@@ -255,7 +256,7 @@ class PdfTools @Inject constructor(@ApplicationContext private val context: Cont
         return Matrix(a, b, c, dd, e + box.lowerLeftX, f + box.lowerLeftY)
     }
 
-    private fun drawStamp(d: PDDocument, cs: PDPageContentStream, s: Stamp, dw: Float, dh: Float, font: () -> PDType0Font) {
+    private fun drawStamp(d: PDDocument, cs: PDPageContentStream, s: Stamp, dw: Float, dh: Float, fonts: PdfFonts, font: () -> PDType0Font) {
         fun rx(r: NRect) = r.left * dw
         fun ry(r: NRect) = (1 - r.bottom) * dh
         fun rw(r: NRect) = (r.right - r.left) * dw
@@ -301,7 +302,7 @@ class PdfTools @Inject constructor(@ApplicationContext private val context: Cont
                 cs.restoreGraphicsState()
             }
             is Stamp.TextBox -> {
-                val f = font()
+                val f = fonts.get(s.font, s.bold)
                 if (s.note) {
                     cs.saveGraphicsState()
                     cs.setNonStrokingColor(255, 244, 179)
@@ -316,8 +317,15 @@ class PdfTools @Inject constructor(@ApplicationContext private val context: Cont
                 cs.beginText()
                 cs.setFont(f, s.sizePt)
                 var y = ry(s.rect) + rh(s.rect) - pad - s.sizePt
+                val boxW = rw(s.rect) - 2 * pad
                 for (l in lines) {
-                    cs.setTextMatrix(Matrix.getTranslateInstance(rx(s.rect) + pad, y))
+                    val lw = f.getStringWidth(l) / 1000f * s.sizePt
+                    val x = rx(s.rect) + pad + when (s.align) {
+                        com.vigo.docs.domain.ocr.Align.CENTER -> (boxW - lw) / 2
+                        com.vigo.docs.domain.ocr.Align.RIGHT -> boxW - lw
+                        else -> 0f
+                    }.coerceAtLeast(0f)
+                    cs.setTextMatrix(if (s.italic) Matrix(1f, 0f, 0.21f, 1f, x, y) else Matrix.getTranslateInstance(x, y))
                     cs.showText(l)
                     y -= s.sizePt * 1.25f
                 }

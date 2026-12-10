@@ -1,5 +1,9 @@
 package com.vigo.docs.feature.office
 
+import kotlin.math.roundToInt
+import com.vigo.docs.core.designsystem.composeFamily
+import com.vigo.docs.core.designsystem.AlignChoice
+import com.vigo.docs.core.designsystem.TextFormatBar
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -92,7 +96,8 @@ internal fun annotated(p: Paragraph): AnnotatedString = buildAnnotatedString {
                 fontStyle = if (r.italic) FontStyle.Italic else null,
                 textDecoration = if (r.underline) TextDecoration.Underline else null,
                 color = r.colorArgb?.let { Color(it) } ?: Color.Unspecified,
-                fontSize = if (p.headingLevel == 0) r.sizePt?.let { (it * 1.15f).coerceIn(9f, 40f).sp } ?: androidx.compose.ui.unit.TextUnit.Unspecified else androidx.compose.ui.unit.TextUnit.Unspecified,
+                fontSize = r.sizePt?.let { (it * 1.15f).coerceIn(7f, 80f).sp } ?: androidx.compose.ui.unit.TextUnit.Unspecified,
+                fontFamily = r.font?.composeFamily(),
             ),
         ) { append(r.text) }
     }
@@ -114,6 +119,23 @@ internal fun WordView(doc: RichDocument, editing: Boolean, vm: OfficeViewModel) 
             val i = selected
             val p = i?.let { doc.nodes.getOrNull(it) as? Paragraph }
             Surface(color = MaterialTheme.colorScheme.surface, shadowElevation = 2.dp) {
+              Column {
+                // Định dạng đoạn đang chọn: kiểu chữ, cỡ chữ, căn lề, đậm, nghiêng
+                if (p != null && i != null) {
+                    val first = p.runs.firstOrNull()
+                    TextFormatBar(
+                        font = first?.font ?: com.vigo.docs.domain.model.TextFont.SANS, onFont = { vm.setFont(i, it) },
+                        sizeLabel = "${(first?.sizePt ?: vm.defaultSize(p)).roundToInt()} pt",
+                        onSmaller = { vm.scaleSize(i, 1f / 1.12f) }, onLarger = { vm.scaleSize(i, 1.12f) },
+                        align = when (p.align) { ParaAlign.LEFT -> AlignChoice.LEFT; ParaAlign.CENTER -> AlignChoice.CENTER; ParaAlign.RIGHT -> AlignChoice.RIGHT; ParaAlign.JUSTIFY -> AlignChoice.JUSTIFY },
+                        onAlign = { a -> vm.setAlign(i, when (a) { AlignChoice.LEFT -> ParaAlign.LEFT; AlignChoice.CENTER -> ParaAlign.CENTER; AlignChoice.RIGHT -> ParaAlign.RIGHT; AlignChoice.JUSTIFY -> ParaAlign.JUSTIFY }) },
+                        bold = p.runs.isNotEmpty() && p.runs.all { it.bold }, onBold = { vm.toggleStyle(i, bold = true) },
+                        italic = p.runs.isNotEmpty() && p.runs.all { it.italic }, onItalic = { vm.toggleStyle(i, italic = true) },
+                        modifier = Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, top = 8.dp),
+                    )
+                } else {
+                    Text(stringResource(R.string.fmt_pick_paragraph), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 16.dp, top = 10.dp))
+                }
                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 4.dp)) {
                     var headingMenu by remember { mutableStateOf(false) }
                     Box {
@@ -124,13 +146,7 @@ internal fun WordView(doc: RichDocument, editing: Boolean, vm: OfficeViewModel) 
                             }
                         }
                     }
-                    IconButton(onClick = { i?.let { vm.toggleStyle(it, bold = true) } }, enabled = p != null) { Icon(Icons.Outlined.FormatBold, null) }
-                    IconButton(onClick = { i?.let { vm.toggleStyle(it, italic = true) } }, enabled = p != null) { Icon(Icons.Outlined.FormatItalic, null) }
                     IconButton(onClick = { i?.let { vm.toggleStyle(it, underline = true) } }, enabled = p != null) { Icon(Icons.Outlined.FormatUnderlined, null) }
-                    IconButton(onClick = { i?.let { vm.setAlign(it, ParaAlign.LEFT) } }, enabled = p != null) { Icon(Icons.AutoMirrored.Outlined.FormatAlignLeft, null) }
-                    IconButton(onClick = { i?.let { vm.setAlign(it, ParaAlign.CENTER) } }, enabled = p != null) { Icon(Icons.Outlined.FormatAlignCenter, null) }
-                    IconButton(onClick = { i?.let { vm.setAlign(it, ParaAlign.RIGHT) } }, enabled = p != null) { Icon(Icons.AutoMirrored.Outlined.FormatAlignRight, null) }
-                    IconButton(onClick = { i?.let { vm.setAlign(it, ParaAlign.JUSTIFY) } }, enabled = p != null) { Icon(Icons.Outlined.FormatAlignJustify, null) }
                     IconButton(onClick = { i?.let { vm.toggleBullet(it) } }, enabled = p != null) { Icon(Icons.AutoMirrored.Outlined.FormatListBulleted, null) }
                     IconButton(onClick = { vm.insertParagraphAfter(i ?: (doc.nodes.size - 1)) }) { Icon(Icons.Outlined.Add, stringResource(R.string.ocr_add_paragraph)) }
                     IconButton(onClick = { vm.insertTableAfter(i ?: (doc.nodes.size - 1), 3, 3) }) { Icon(Icons.Outlined.TableChart, stringResource(R.string.office_insert_table)) }
@@ -140,6 +156,7 @@ internal fun WordView(doc: RichDocument, editing: Boolean, vm: OfficeViewModel) 
                     IconButton(onClick = { i?.let { vm.deleteNode(it); selected = null } }, enabled = i != null) { Icon(Icons.Outlined.DeleteOutline, stringResource(R.string.action_delete)) }
                     IconButton(onClick = { showReplace = true }) { Icon(Icons.Outlined.FindReplace, stringResource(R.string.ocr_find_replace)) }
                 }
+              }
             }
         }
         // "Trang giấy" trắng ở giữa, đọc thoải mái trên điện thoại

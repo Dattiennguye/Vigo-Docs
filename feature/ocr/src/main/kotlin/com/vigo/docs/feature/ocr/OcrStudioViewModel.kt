@@ -113,6 +113,7 @@ class OcrStudioViewModel @Inject constructor(
     fun splitCell(blockId: String, r: Int, c: Int) = mutate { OcrEditor.splitCell(it, blockId, r, c) }
 
     fun deleteBlocks(ids: Set<String>) { mutate { OcrEditor.deleteBlocks(it, ids) }; _ui.update { it.copy(multi = emptySet(), selected = null) } }
+    fun setStyle(ids: Set<String>, f: (com.vigo.docs.domain.ocr.BlockStyle) -> com.vigo.docs.domain.ocr.BlockStyle) = mutate { OcrEditor.setStyle(it, ids, f) }
     fun setType(ids: Set<String>, type: BlockType) { mutate { OcrEditor.setType(it, ids, type) }; clearMulti() }
     fun merge(ids: Set<String>) { mutate { OcrEditor.mergeBlocks(it, ids) }; clearMulti() }
     fun moveBlock(id: String, delta: Int) = mutate { OcrEditor.moveBlock(it, id, delta) }

@@ -38,7 +38,15 @@ data class BlockStyle(
     val bold: Boolean = false,
     val italic: Boolean = false,
     val align: Align = Align.LEFT,
-)
+    /** Kiểu chữ người dùng chọn */
+    val font: com.vigo.docs.domain.model.TextFont = com.vigo.docs.domain.model.TextFont.SANS,
+    /** Phóng to/thu nhỏ so với cỡ chữ nhận dạng được (1 = giữ nguyên) */
+    val sizeScale: Float = 1f,
+    /** Người dùng đã đổi định dạng → vẽ lại khối trên ảnh/PDF dù chữ không đổi */
+    val customized: Boolean = false,
+) {
+    val effectiveSizePt: Float get() = fontSizePt * sizeScale
+}
 
 @Serializable
 data class OcrCell(

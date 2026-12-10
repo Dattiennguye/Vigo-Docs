@@ -133,7 +133,7 @@ object OfficeReader {
         private var inRun = false
         private var inRPr = false
         private var bold = false; private var italic = false; private var underline = false
-        private var size: Float? = null; private var color: Int? = null
+        private var size: Float? = null; private var color: Int? = null; private var font: com.vigo.docs.domain.model.TextFont? = null
         private var inText = false
         private val text = StringBuilder()
         private var extentW = 0L; private var extentH = 0L
@@ -161,7 +161,8 @@ object OfficeReader {
                     "center" -> ParaAlign.CENTER; "right", "end" -> ParaAlign.RIGHT; "both", "distribute" -> ParaAlign.JUSTIFY; else -> ParaAlign.LEFT
                 }
                 "w:numPr" -> bullet = true
-                "w:r" -> { inRun = true; bold = false; italic = false; underline = false; size = null; color = null }
+                "w:r" -> { inRun = true; bold = false; italic = false; underline = false; size = null; color = null; font = null }
+                "w:rFonts" -> if (inRPr) font = com.vigo.docs.domain.model.TextFont.fromName(a.getValue("w:ascii") ?: a.getValue("w:hAnsi"))
                 "w:rPr" -> if (inRun) inRPr = true
                 "w:b" -> if (inRPr) bold = a.getValue("w:val").let { it == null || it == "1" || it == "true" }
                 "w:i" -> if (inRPr) italic = a.getValue("w:val").let { it == null || it == "1" || it == "true" }
@@ -185,7 +186,7 @@ object OfficeReader {
         }
 
         private fun addRun(t: String) {
-            runs += TextRun(t, bold, italic, underline, size, color)
+            runs += TextRun(t, bold, italic, underline, size, color, font)
         }
 
         override fun characters(ch: CharArray, start: Int, length: Int) {

@@ -211,3 +211,25 @@ class InpaintTest {
         assertTrue((22..38).none { y -> (30..90).any { x -> px[y * w + x] == ink } })
     }
 }
+
+class TextStyleTest {
+    @Test fun styleChangeRedrawsBlockWithChosenFontAndSize() {
+        val b = OcrBlock("b1", BlockType.PARAGRAPH, Box(0, 0, 100, 20), "Xin chào", "Xin chào", lines = listOf(OcrLine("Xin chào", Box(0, 0, 100, 20))))
+        val doc = OcrDocument(title = "t", pages = listOf(OcrPage("p", "", 200, 100, listOf(b))), createdAt = 0, updatedAt = 0)
+        assertTrue(Retouch.plan(doc.pages[0]).isEmpty)
+        val out = OcrEditor.setStyle(doc, setOf("b1")) { it.copy(font = com.vigo.docs.domain.model.TextFont.SERIF, sizeScale = 1.5f, align = Align.CENTER) }
+        val plan = Retouch.plan(out.pages[0])
+        assertEquals(1, plan.draws.size)
+        val d = plan.draws[0]
+        assertEquals(com.vigo.docs.domain.model.TextFont.SERIF, d.font)
+        assertEquals(Align.CENTER, d.align)
+        assertTrue(d.grow)
+        assertEquals(Retouch.originalSize(b) * 1.5f, d.maxSize, 0.01f)
+    }
+
+    @Test fun fontFromWordName() {
+        assertEquals(com.vigo.docs.domain.model.TextFont.SERIF, com.vigo.docs.domain.model.TextFont.fromName("Times New Roman"))
+        assertEquals(com.vigo.docs.domain.model.TextFont.MONO, com.vigo.docs.domain.model.TextFont.fromName("Courier New"))
+        assertEquals(com.vigo.docs.domain.model.TextFont.SANS, com.vigo.docs.domain.model.TextFont.fromName("Arial"))
+    }
+}

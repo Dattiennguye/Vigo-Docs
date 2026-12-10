@@ -55,6 +55,10 @@ object OcrEditor {
         if (a.colSpan <= 1) t else t.copy(cells = t.cells.filterNot { it.row == row && it.col == col } + a.copy(colSpan = 1))
     }
 
+    /** Đổi định dạng chữ (cỡ, kiểu chữ, căn lề, đậm, nghiêng) của các khối. */
+    fun setStyle(doc: OcrDocument, ids: Set<String>, f: (BlockStyle) -> BlockStyle): OcrDocument =
+        mapBlocks(doc) { b -> if (b.id in ids) b.copy(style = f(b.style).copy(customized = true)) else b }
+
     fun deleteBlocks(doc: OcrDocument, ids: Set<String>): OcrDocument =
         doc.copy(pages = doc.pages.map { p ->
             // khối nhận dạng từ ảnh (có dòng gốc) → nhớ vùng để xoá chữ trên ảnh

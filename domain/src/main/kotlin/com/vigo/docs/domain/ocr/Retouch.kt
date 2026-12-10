@@ -12,10 +12,16 @@ import kotlin.math.min
 object Retouch {
 
     /** Khối văn bản (không phải bảng) cần vẽ lại trên ảnh. */
-    fun needsRedraw(b: OcrBlock) = b.edited && b.type != BlockType.TABLE && b.lines.isNotEmpty()
+    fun needsRedraw(b: OcrBlock) = (b.edited || b.style.customized) && b.type != BlockType.TABLE && b.lines.isNotEmpty()
 
     /** Một lần vẽ chữ mới: vùng đặt chữ, nội dung, kiểu, và vùng lấy mẫu màu mực. */
-    data class Draw(val id: String, val box: Box, val text: String, val bold: Boolean, val align: Align, val maxSize: Float, val sampleBox: Box)
+    data class Draw(
+        val id: String, val box: Box, val text: String, val bold: Boolean, val align: Align, val maxSize: Float, val sampleBox: Box,
+        val font: com.vigo.docs.domain.model.TextFont = com.vigo.docs.domain.model.TextFont.SANS,
+        val italic: Boolean = false,
+        /** Cho phép chữ tràn ra ngoài khung cũ (khi người dùng phóng to chữ) */
+        val grow: Boolean = false,
+    )
 
     /** Kế hoạch sửa ảnh một trang: vùng phủ nền, chữ mới, và các khối/dòng không cần lớp chữ ẩn cũ. */
     data class PagePlan(
@@ -37,7 +43,10 @@ object Retouch {
         for (b in page.blocks) {
             if (needsRedraw(b)) {
                 cover += b.box
-                draws += Draw(b.id, b.box, b.text.trim(), b.type == BlockType.HEADING || b.style.bold, b.style.align, originalSize(b), b.box)
+                draws += Draw(
+                    b.id, b.box, b.text.trim(), b.type == BlockType.HEADING || b.style.bold, b.style.align,
+                    originalSize(b) * b.style.sizeScale, b.box, b.style.font, b.style.italic, grow = b.style.sizeScale > 1.01f,
+                )
                 replaced += b.id
             } else if (b.type == BlockType.TABLE && b.table != null && b.originalTable != null && b.table != b.originalTable) {
                 val tp = tablePlan(b) ?: continue

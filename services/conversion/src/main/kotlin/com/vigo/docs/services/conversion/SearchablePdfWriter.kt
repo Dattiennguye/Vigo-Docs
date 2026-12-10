@@ -40,7 +40,7 @@ class SearchablePdfWriter @Inject constructor(
     fun write(doc: OcrDocument, out: OutputStream, jpegQuality: Float = 0.8f, pageImage: (OcrPage) -> Bitmap) {
         PDDocument().use { pdf ->
             val font = context.assets.open("fonts/DejaVuSans.ttf").use { PDType0Font.load(pdf, it) }
-            val bold by lazy { context.assets.open("fonts/DejaVuSans-Bold.ttf").use { PDType0Font.load(pdf, it) } }
+            val fonts = com.vigo.docs.services.pdf.PdfFonts(context, pdf)
             pdf.documentInformation.title = doc.title
             pdf.documentInformation.creator = "VIGO Docs"
             for (page in doc.pages) {
@@ -75,7 +75,7 @@ class SearchablePdfWriter @Inject constructor(
                     PDPageContentStream(pdf, pg).use { cs ->
                         cs.drawImage(img, 0f, 0f, wPt, hPt)
                         // 2) chữ mới, hiển thị thật
-                        plan.draws.forEachIndexed { k, d -> drawVisible(cs, if (d.bold) bold else font, d, inkColors[k], scale, hPt) }
+                        plan.draws.forEachIndexed { k, d -> drawVisible(cs, fonts.get(d.font, d.bold), d, inkColors[k], scale, hPt) }
                         // 3) lớp chữ vô hình cho phần còn nguyên
                         cs.beginText()
                         cs.setRenderingMode(RenderingMode.NEITHER)
@@ -142,7 +142,8 @@ class SearchablePdfWriter @Inject constructor(
         val w = b.box.width * scale
         val h = b.box.height * scale
         val measure = { s: String, size: Float -> runCatching { font.getStringWidth(supported(font, s)) / 1000f * size }.getOrDefault(s.length * size * 0.55f) }
-        val fit = Retouch.fit(text, w, h, b.maxSize * scale, measure = measure)
+        // phóng to chữ: giữ đúng cỡ đã chọn, cho phép tràn xuống dưới khung cũ
+        val fit = Retouch.fit(text, w, if (b.grow) Float.MAX_VALUE else h, b.maxSize * scale, measure = measure)
         val lineH = fit.size * 1.15f
         val totalH = fit.lines.size * lineH
         var y = pageH - b.box.top * scale - (h - totalH).coerceAtLeast(0f) / 2 - fit.size
@@ -157,7 +158,8 @@ class SearchablePdfWriter @Inject constructor(
                 com.vigo.docs.domain.ocr.Align.RIGHT -> w - lw
                 else -> 0f
             }.coerceAtLeast(0f)
-            cs.setTextMatrix(Matrix.getTranslateInstance(x, y))
+            // chữ nghiêng: nghiêng khung chữ ~12°
+            cs.setTextMatrix(if (b.italic) Matrix(1f, 0f, 0.21f, 1f, x, y) else Matrix.getTranslateInstance(x, y))
             if (line.isNotEmpty()) cs.showText(line)
             y -= lineH
         }

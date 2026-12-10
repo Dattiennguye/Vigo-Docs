@@ -1,5 +1,11 @@
 package com.vigo.docs.feature.ocr
 
+import androidx.compose.ui.unit.isSpecified
+import kotlin.math.roundToInt
+import androidx.compose.ui.text.font.FontStyle
+import com.vigo.docs.core.designsystem.composeFamily
+import com.vigo.docs.core.designsystem.AlignChoice
+import com.vigo.docs.core.designsystem.TextFormatBar
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
@@ -526,11 +532,11 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawRetouch(p: Reto
         p.plan.draws.forEachIndexed { i, d ->
             if (d.text.isEmpty()) return@forEachIndexed
             paint.color = p.ink[i]
-            paint.typeface = if (d.bold) android.graphics.Typeface.DEFAULT_BOLD else android.graphics.Typeface.DEFAULT
+            paint.typeface = android.graphics.Typeface.create(d.font.androidFamily(), (if (d.bold) 1 else 0) or (if (d.italic) 2 else 0))
             val w = d.box.width * k
             val h = d.box.height * k
             val measure = { s: String, size: Float -> paint.textSize = size; paint.measureText(s) }
-            val fit = Retouch.fit(d.text, w, h, d.maxSize * k, measure = measure)
+            val fit = Retouch.fit(d.text, w, if (d.grow) Float.MAX_VALUE else h, d.maxSize * k, measure = measure)
             paint.textSize = fit.size
             val lineH = fit.size * 1.15f
             var y = dy + d.box.top * k + ((h - fit.lines.size * lineH).coerceAtLeast(0f)) / 2 + fit.size
@@ -640,6 +646,16 @@ private fun BlockCard(block: OcrBlock, ui: StudioUi, vm: OcrStudioViewModel, isF
                 else -> MaterialTheme.typography.bodyMedium
             }
             val align = when (block.style.align) { Align.CENTER -> TextAlign.Center; Align.RIGHT -> TextAlign.End; Align.JUSTIFY -> TextAlign.Justify; Align.LEFT -> TextAlign.Start }
+            // Áp định dạng người dùng chọn vào chữ hiển thị trên thẻ
+            val st = block.style
+            val styled = textStyle.copy(
+                fontFamily = st.font.composeFamily(),
+                fontSize = if (textStyle.fontSize.isSpecified) textStyle.fontSize * st.sizeScale else textStyle.fontSize,
+                lineHeight = if (textStyle.lineHeight.isSpecified) textStyle.lineHeight * st.sizeScale else textStyle.lineHeight,
+                fontWeight = if (st.bold || block.type == BlockType.HEADING) FontWeight.Bold else textStyle.fontWeight,
+                fontStyle = if (st.italic) FontStyle.Italic else FontStyle.Normal,
+                textAlign = align,
+            )
             when {
                 block.type == BlockType.TABLE && block.table != null -> TableEditor(block, vm)
                 editing -> {
@@ -654,6 +670,19 @@ private fun BlockCard(block: OcrBlock, ui: StudioUi, vm: OcrStudioViewModel, isF
                         // chỉ nhận thay đổi từ bên ngoài (hoàn tác, thay thế tất cả…), bỏ qua giá trị do chính ô này gửi
                         if (block.text != field.text && block.text !in sent) field = TextFieldValue(block.text, TextRange(block.text.length))
                     }
+                    // Thanh định dạng: kiểu chữ, cỡ chữ, căn lề, đậm, nghiêng
+                    val ids = setOf(block.id)
+                    TextFormatBar(
+                        font = st.font, onFont = { f -> vm.setStyle(ids) { it.copy(font = f) } },
+                        sizeLabel = "${st.effectiveSizePt.roundToInt()} pt",
+                        onSmaller = { vm.setStyle(ids) { it.copy(sizeScale = (it.sizeScale / 1.12f).coerceAtLeast(0.4f)) } },
+                        onLarger = { vm.setStyle(ids) { it.copy(sizeScale = (it.sizeScale * 1.12f).coerceAtMost(4f)) } },
+                        align = when (st.align) { Align.LEFT -> AlignChoice.LEFT; Align.CENTER -> AlignChoice.CENTER; Align.RIGHT -> AlignChoice.RIGHT; Align.JUSTIFY -> AlignChoice.JUSTIFY },
+                        onAlign = { a -> vm.setStyle(ids) { it.copy(align = when (a) { AlignChoice.LEFT -> Align.LEFT; AlignChoice.CENTER -> Align.CENTER; AlignChoice.RIGHT -> Align.RIGHT; AlignChoice.JUSTIFY -> Align.JUSTIFY }) } },
+                        bold = st.bold || block.type == BlockType.HEADING, onBold = { vm.setStyle(ids) { it.copy(bold = !it.bold) } },
+                        italic = st.italic, onItalic = { vm.setStyle(ids) { it.copy(italic = !it.italic) } },
+                        modifier = Modifier.fillMaxWidth().padding(end = 8.dp, bottom = 6.dp),
+                    )
                     BasicTextField(
                         value = field,
                         onValueChange = { v ->
@@ -663,7 +692,7 @@ private fun BlockCard(block: OcrBlock, ui: StudioUi, vm: OcrStudioViewModel, isF
                                 vm.editText(block.id, v.text)
                             }
                         },
-                        textStyle = textStyle.copy(color = MaterialTheme.colorScheme.onSurface),
+                        textStyle = styled.copy(color = MaterialTheme.colorScheme.onSurface),
                         cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
                         modifier = Modifier.fillMaxWidth().padding(end = 8.dp).focusRequester(focus)
                             .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(8.dp)).padding(8.dp),
@@ -685,8 +714,7 @@ private fun BlockCard(block: OcrBlock, ui: StudioUi, vm: OcrStudioViewModel, isF
                     }
                     Text(
                         if (block.text.isEmpty()) buildAnnotatedString { append(stringResource(R.string.ocr_empty_block)) } else annotated,
-                        style = textStyle,
-                        textAlign = align,
+                        style = styled,
                         color = if (block.text.isEmpty()) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.fillMaxWidth().padding(end = 8.dp),
                     )
@@ -848,4 +876,10 @@ internal fun copy(context: Context, text: String) {
     val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
     cm.setPrimaryClip(ClipData.newPlainText("VIGO Docs", text))
     Toast.makeText(context, R.string.copied, Toast.LENGTH_SHORT).show()
+}
+
+internal fun com.vigo.docs.domain.model.TextFont.androidFamily(): android.graphics.Typeface = when (this) {
+    com.vigo.docs.domain.model.TextFont.SANS -> android.graphics.Typeface.SANS_SERIF
+    com.vigo.docs.domain.model.TextFont.SERIF -> android.graphics.Typeface.SERIF
+    com.vigo.docs.domain.model.TextFont.MONO -> android.graphics.Typeface.MONOSPACE
 }

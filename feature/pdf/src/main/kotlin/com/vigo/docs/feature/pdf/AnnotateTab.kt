@@ -1,5 +1,9 @@
 package com.vigo.docs.feature.pdf
 
+import com.vigo.docs.core.designsystem.toTextAlign
+import com.vigo.docs.core.designsystem.composeFamily
+import com.vigo.docs.core.designsystem.AlignChoice
+import com.vigo.docs.core.designsystem.TextFormatBar
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
@@ -211,12 +215,15 @@ internal fun AnnotateTab(ui: PdfStudioUi, vm: PdfStudioViewModel) {
     }
 
     textAt?.let { at ->
-        TextStampDialog(note = tool == Tool.NOTE, onDismiss = { textAt = null }) { text, size ->
+        TextStampDialog(note = tool == Tool.NOTE, onDismiss = { textAt = null }) { text, fmt ->
+            val size = fmt.size
             val ps = ui.pageSizes.getOrNull(page)
             val pageH = (ps?.heightPt ?: 842).toFloat()
             val lines = text.lines().size.coerceAtLeast(1) + text.length / 40
             val h = (lines * size * 1.3f + 10f) / pageH
-            vm.addStamp(Stamp.TextBox(page, NRect(at.x, at.y, (at.x + 0.45f).coerceAtMost(0.98f), (at.y + h).coerceAtMost(0.99f)), text, size, if (tool == Tool.NOTE) 0xFF151821.toInt() else color, note = tool == Tool.NOTE))
+            vm.addStamp(Stamp.TextBox(page, NRect(at.x, at.y, (at.x + 0.45f).coerceAtMost(0.98f), (at.y + h).coerceAtMost(0.99f)), text, size, if (tool == Tool.NOTE) 0xFF151821.toInt() else color, note = tool == Tool.NOTE,
+                font = fmt.font, bold = fmt.bold, italic = fmt.italic,
+                align = when (fmt.align) { AlignChoice.CENTER -> com.vigo.docs.domain.ocr.Align.CENTER; AlignChoice.RIGHT -> com.vigo.docs.domain.ocr.Align.RIGHT; else -> com.vigo.docs.domain.ocr.Align.LEFT }))
             textAt = null
         }
     }
@@ -322,8 +329,13 @@ private fun AnnotCanvas(
                             val fontPx = s.sizePt / 595f * W
                             val layout = measurer.measure(
                                 s.text,
-                                TextStyle(color = Color(s.argb), fontSize = (fontPx / density).sp),
-                                constraints = Constraints(maxWidth = ((r.right - r.left) * W).toInt().coerceAtLeast(1)),
+                                TextStyle(
+                                    color = Color(s.argb), fontSize = (fontPx / density).sp, fontFamily = s.font.composeFamily(),
+                                    fontWeight = if (s.bold) androidx.compose.ui.text.font.FontWeight.Bold else null,
+                                    fontStyle = if (s.italic) androidx.compose.ui.text.font.FontStyle.Italic else null,
+                                    textAlign = when (s.align) { com.vigo.docs.domain.ocr.Align.CENTER -> androidx.compose.ui.text.style.TextAlign.Center; com.vigo.docs.domain.ocr.Align.RIGHT -> androidx.compose.ui.text.style.TextAlign.End; else -> androidx.compose.ui.text.style.TextAlign.Start },
+                                ),
+                                constraints = Constraints.fixedWidth(((r.right - r.left) * W - if (s.note) 8f else 0f).toInt().coerceAtLeast(1)),
                             )
                             drawText(layout, topLeft = Offset(r.left * W + if (s.note) 4f else 0f, r.top * H + if (s.note) 4f else 0f))
                         }
@@ -356,22 +368,49 @@ private fun AnnotCanvas(
     }
 }
 
+/** Kiểu chữ người dùng chọn cho chữ/ghi chú trên PDF. */
+internal data class TextFmt(
+    val size: Float = 12f,
+    val font: com.vigo.docs.domain.model.TextFont = com.vigo.docs.domain.model.TextFont.SANS,
+    val bold: Boolean = false,
+    val italic: Boolean = false,
+    val align: AlignChoice = AlignChoice.LEFT,
+)
+
 @Composable
-private fun TextStampDialog(note: Boolean, onDismiss: () -> Unit, onOk: (String, Float) -> Unit) {
+private fun TextStampDialog(note: Boolean, onDismiss: () -> Unit, onOk: (String, TextFmt) -> Unit) {
     var text by remember { mutableStateOf("") }
-    var size by remember { mutableStateOf(12f) }
+    var fmt by remember { mutableStateOf(TextFmt()) }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(if (note) R.string.ann_note else R.string.ann_text)) },
         text = {
             Column {
-                OutlinedTextField(text, { text = it }, minLines = 2, modifier = Modifier.fillMaxWidth())
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(top = 8.dp)) {
-                    listOf(9f, 12f, 16f, 22f).forEach { s -> FilterChip(size == s, { size = s }, label = { Text("${s.toInt()} pt") }) }
-                }
+                TextFormatBar(
+                    font = fmt.font, onFont = { fmt = fmt.copy(font = it) },
+                    sizeLabel = "${fmt.size.toInt()} pt",
+                    onSmaller = { fmt = fmt.copy(size = (fmt.size - 2f).coerceAtLeast(6f)) },
+                    onLarger = { fmt = fmt.copy(size = (fmt.size + 2f).coerceAtMost(72f)) },
+                    align = fmt.align, onAlign = { fmt = fmt.copy(align = it) },
+                    bold = fmt.bold, onBold = { fmt = fmt.copy(bold = !fmt.bold) },
+                    italic = fmt.italic, onItalic = { fmt = fmt.copy(italic = !fmt.italic) },
+                    showJustify = false,
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+                )
+                // ô nhập hiển thị đúng kiểu chữ sẽ đặt lên trang
+                OutlinedTextField(
+                    text, { text = it }, minLines = 2, modifier = Modifier.fillMaxWidth(),
+                    textStyle = MaterialTheme.typography.bodyLarge.copy(
+                        fontFamily = fmt.font.composeFamily(),
+                        fontWeight = if (fmt.bold) androidx.compose.ui.text.font.FontWeight.Bold else null,
+                        fontStyle = if (fmt.italic) androidx.compose.ui.text.font.FontStyle.Italic else null,
+                        textAlign = fmt.align.toTextAlign(),
+                        fontSize = (fmt.size * 1.15f).coerceIn(10f, 34f).sp,
+                    ),
+                )
             }
         },
-        confirmButton = { TextButton(enabled = text.isNotBlank(), onClick = { onOk(text.trim(), size) }) { Text(stringResource(R.string.action_add)) } },
+        confirmButton = { TextButton(enabled = text.isNotBlank(), onClick = { onOk(text.trim(), fmt) }) { Text(stringResource(R.string.action_add)) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
     )
 }

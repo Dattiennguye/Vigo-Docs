@@ -48,7 +48,8 @@ object DocxWriter {
             BlockType.LIST_ITEM -> "ListParagraph"
             else -> null
         }
-        val jc = if (preserve || b.type == BlockType.HEADING) when (b.style.align) {
+        val custom = b.style.customized
+        val jc = if (preserve || custom || b.type == BlockType.HEADING) when (b.style.align) {
             Align.CENTER -> "center"; Align.RIGHT -> "right"; Align.JUSTIFY -> "both"; Align.LEFT -> null
         } else null
         val pPr = buildString {
@@ -56,10 +57,12 @@ object DocxWriter {
             if (jc != null) append("""<w:jc w:val="$jc"/>""")
         }
         val rPr = buildString {
+            // Kiểu chữ người dùng chọn (Arial / Times New Roman / Courier New)
+            if (custom) { val f = b.style.font.docxName; append("""<w:rFonts w:ascii="$f" w:hAnsi="$f" w:cs="$f"/>""") }
             if (b.style.bold && b.type != BlockType.HEADING) append("<w:b/>")
             if (b.style.italic) append("<w:i/>")
-            if (preserve && b.type != BlockType.HEADING) {
-                val hp = (b.style.fontSizePt * 2).roundToInt().coerceIn(12, 96)
+            if ((preserve && b.type != BlockType.HEADING) || custom) {
+                val hp = (b.style.effectiveSizePt * 2).roundToInt().coerceIn(12, 192)
                 append("""<w:sz w:val="$hp"/><w:szCs w:val="$hp"/>""")
             }
         }

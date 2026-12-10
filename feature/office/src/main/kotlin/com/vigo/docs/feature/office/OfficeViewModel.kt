@@ -138,6 +138,17 @@ class OfficeViewModel @Inject constructor(
 
     fun setHeading(index: Int, level: Int) = word { n -> (n.getOrNull(index) as? Paragraph)?.let { n[index] = it.copy(headingLevel = level) } }
     fun setAlign(index: Int, a: ParaAlign) = word { n -> (n.getOrNull(index) as? Paragraph)?.let { n[index] = it.copy(align = a) } }
+    fun setFont(index: Int, f: com.vigo.docs.domain.model.TextFont) = word { n ->
+        (n.getOrNull(index) as? Paragraph)?.let { p -> n[index] = p.copy(runs = p.runs.map { it.copy(font = f) }) }
+    }
+    /** Phóng to/thu nhỏ chữ cả đoạn; giữ tương quan cỡ chữ giữa các phần trong đoạn. */
+    fun scaleSize(index: Int, factor: Float) = word { n ->
+        (n.getOrNull(index) as? Paragraph)?.let { p ->
+            val base = defaultSize(p)
+            n[index] = p.copy(runs = p.runs.map { r -> r.copy(sizePt = ((r.sizePt ?: base) * factor).coerceIn(6f, 96f)) })
+        }
+    }
+    fun defaultSize(p: Paragraph): Float = when (p.headingLevel) { 1 -> 20f; 2 -> 16f; 3 -> 14f; 4 -> 13f; 5, 6 -> 12f; else -> 11f }
     fun toggleBullet(index: Int) = word { n -> (n.getOrNull(index) as? Paragraph)?.let { n[index] = it.copy(bullet = !it.bullet) } }
     fun toggleStyle(index: Int, bold: Boolean? = null, italic: Boolean? = null, underline: Boolean? = null) = word { n ->
         val p = n.getOrNull(index) as? Paragraph ?: return@word

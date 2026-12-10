@@ -494,4 +494,18 @@
     <string name="tr_translate_to">Translate to %1$s</string>
     <string name="tr_same_lang_pick">Source and target languages are the same.</string>
     <string name="tr_same_lang_doc">This document is already in %1$s. Choose a different target language and try again.</string>
+    <string name="font_sans">Arial</string>
+    <string name="font_serif">Times New Roman</string>
+    <string name="font_mono">Courier</string>
+    <string name="fmt_font">Font</string>
+    <string name="fmt_smaller">Smaller text</string>
+    <string name="fmt_larger">Larger text</string>
+    <string name="fmt_align_left">Align left</string>
+    <string name="fmt_align_center">Center</string>
+    <string name="fmt_align_right">Align right</string>
+    <string name="fmt_align_justify">Justify</string>
+    <string name="fmt_bold">Bold</string>
+    <string name="fmt_italic">Italic</string>
+    <string name="fmt_title">Text format</string>
+    <string name="fmt_pick_paragraph">Tap a paragraph to change its font, size and alignment</string>
 </resources>

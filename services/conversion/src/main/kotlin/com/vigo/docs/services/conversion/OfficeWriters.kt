@@ -98,12 +98,13 @@ class OfficePdfWriter @Inject constructor(@ApplicationContext private val contex
 
     init { PDFBoxResourceLoader.init(context) }
 
-    private class Fonts(val regular: PDType0Font, val bold: PDType0Font)
+    private class Fonts(val all: com.vigo.docs.services.pdf.PdfFonts) {
+        val regular get() = all.get(com.vigo.docs.domain.model.TextFont.SANS, false)
+        val bold get() = all.get(com.vigo.docs.domain.model.TextFont.SANS, true)
+        fun of(f: com.vigo.docs.domain.model.TextFont?, b: Boolean) = all.get(f ?: com.vigo.docs.domain.model.TextFont.SANS, b)
+    }
 
-    private fun fonts(d: PDDocument) = Fonts(
-        context.assets.open("fonts/DejaVuSans.ttf").use { PDType0Font.load(d, it) },
-        context.assets.open("fonts/DejaVuSans-Bold.ttf").use { PDType0Font.load(d, it) },
-    )
+    private fun fonts(d: PDDocument) = Fonts(com.vigo.docs.services.pdf.PdfFonts(context, d))
 
     private fun safe(font: PDType0Font, s: String): String = try {
         font.encode(s); s
@@ -141,8 +142,9 @@ class OfficePdfWriter @Inject constructor(@ApplicationContext private val contex
             val prefix = if (p.bullet) listOf(TextRun("• ")) else emptyList()
             for (r in prefix + p.runs) {
                 val bold = r.bold || p.headingLevel > 0
-                val font = if (bold) f.bold else f.regular
-                val size = if (headingSize > 0) headingSize else (r.sizePt ?: baseSize).coerceIn(5f, 72f)
+                val font = f.of(r.font, bold)
+                // cỡ chữ người dùng đặt được ưu tiên, kể cả với tiêu đề
+                val size = (r.sizePt ?: if (headingSize > 0) headingSize else baseSize).coerceIn(5f, 72f)
                 // tách theo khoảng trắng nhưng giữ khoảng trắng để nối lại
                 Regex("""\S+\s*|\s+""").findAll(r.text.replace('\t', ' ')).forEach { m ->
                     val t = safe(font, m.value.replace("\n", " "))
