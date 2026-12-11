@@ -1,0 +1,149 @@
+[09:43:17] == cài đặt
+Performing Streamed Install
+Success
+Locales for com.vigo.docs for user 0 are [vi]
+[09:43:34] == khởi động lần đầu
+Starting: Intent { cmp=com.vigo.docs/.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.vigo.docs/.MainActivity
+TotalTime: 4215
+WaitTime: 4393
+Complete
+[09:43:45] shot 01-onboarding-1
+[09:43:48] dump thử: <?xml version='1.0' encoding='UTF-8' standalone='yes' ?><hierarchy rotation="0"><node index="0" text="" resource-id="" class="android.widget.FrameLayout" package="com.vigo.docs" content-desc="" checkable="false" checked="false" clickable="false" enabled="true" focusable="false" focused="false" scrollable="false" long-clickable="false" password="false" selected="false" bounds="[0,0][1080,2400]"><node index="0" text="" resource-id="" class="android.widget.LinearLayout" package="com.vigo.docs" content-desc="" checkable="false" checked="false" clickable="false" enabled="true" focusable="false" foc
+Locales for com.vigo.docs for user 0 are []
+[09:43:51] tap 'Tiếp|Next' @ 540 2205
+[09:44:02] shot 02-onboarding-2
+[09:44:06] tap 'Tiếp|Next' @ 540 2205
+[09:44:12] shot 03-onboarding-3
+[09:44:14] tap 'Bắt đầu|Get started' @ 540 2205
+Locales for com.vigo.docs for user 0 are [vi]
+[09:44:25] shot 04-home
+[09:44:28] tap 'Tài liệu|Documents' @ 403 2274
+[09:44:35] shot 05-tab-tai-lieu
+[09:44:37] tap 'Lịch sử|History' @ 678 2274
+[09:44:43] shot 06-tab-lich-su
+[09:44:46] tap 'Cài đặt|Settings' @ 953 2274
+[09:44:52] shot 07-tab-cai-dat
+[09:44:58] shot 08-tab-cai-dat-2
+[09:45:01] tap 'Trang chủ|Home' @ 127 2274
+[09:45:02] == mở PDF
+[09:45:04] tap 'Mở tệp|Open file' @ 165 879
+[09:45:13] tap 'hop-dong-mau.pdf' @ 362 1181
+[09:45:21] shot 09-pdf-viewer
+[09:45:29] shot 10-pdf-viewer-cuon
+[09:45:32] shot 11-pdf-viewer-cham
+[09:45:40] tap 'Trang chủ|Home' @ 127 2274
+[09:45:42] == mở Word / Excel / PowerPoint / TXT
+[09:45:44] tap 'Mở tệp|Open file' @ 165 879
+[09:45:53] tap 'bao-cao.docx' @ 316 605
+[09:46:01] shot 12-mo-bao-cao
+[09:46:09] tap 'Trang chủ|Home' @ 127 2274
+[09:46:13] tap 'Mở tệp|Open file' @ 165 879
+[09:46:21] tap 'Show roots|Hiện thư mục gốc' @ 73 191
+[09:46:25] tap 'Downloads|Tệp đã tải xuống|Tải xuống' @ 441 789
+[09:46:29] tap 'chi-tieu.xlsx' @ 779 1186
+[09:46:37] shot 13-mo-chi-tieu
+[09:46:46] tap 'Trang chủ|Home' @ 127 2274
+[09:46:49] tap 'Mở tệp|Open file' @ 165 879
+[09:47:00] tap 'ke-hoach.pptx' @ 466 1984
+[09:47:07] shot 14-mo-ke-hoach
+[09:47:16] tap 'Trang chủ|Home' @ 127 2274
+[09:47:19] tap 'Mở tệp|Open file' @ 165 879
+[09:47:30] tap 'ghi-chu.txt' @ 281 1809
+[09:47:38] shot 15-mo-ghi-chu
+[09:47:46] tap 'Trang chủ|Home' @ 127 2274
+[09:47:48] == thư viện có tài liệu
+[09:47:50] tap 'Tài liệu|Documents' @ 403 2274
+[09:47:56] shot 16-thu-vien
+[09:47:58] tap 'Trang chủ|Home' @ 127 2274
+[09:48:03] shot 17-home-co-tai-lieu
+[09:48:03] == OCR ảnh
+[09:48:06] tap 'Chữ từ ảnh|Image to text' @ 665 879
+[09:48:14] tap 'thong-bao.jpg' @ 215 826
+[09:48:21] shot 18-ocr-chon-anh
+[09:48:23] tap 'Bắt đầu nhận dạng|Start recognition' @ 540 2226
+[09:48:31] shot 19-ocr-dang-chay
+[09:48:55] shot 20-ocr-studio
+[09:48:58] tap 'Ảnh|Image' @ 745 375
+[09:49:03] shot 21-ocr-studio-anh
+[09:49:05] tap 'Chữ|Text' @ 946 375
+[09:49:11] shot 22-ocr-studio-chu
+[09:49:13] tap 'Chia đôi|Split' @ 544 375
+[09:49:19] tap 'Sửa|Edit' @ 895 1419
+[09:49:25] shot 23-ocr-sua-khoi
+[09:49:30] shot 24-ocr-sua-khoi-go
+[09:49:35] tap 'Xuất|Export' @ 873 212
+[09:49:41] shot 25-ocr-xuat
+[09:49:54] tap 'Trang chủ|Home' @ 127 2274
+[09:49:55] == PDF Studio
+[09:49:57] tap 'Sửa PDF|Edit PDF' @ 915 879
+[09:50:05] shot 26-pdf-chon
+[09:50:07] tap 'hop-dong-mau' @ 364 554
+[09:50:14] shot 27-pdf-studio
+[09:50:16] KHÔNG THẤY: Chú thích|Annotate
+[09:50:18] tap 'Bảo mật|Security' @ 900 358
+[09:50:24] shot 28-pdf-bao-mat
+[09:50:32] tap 'Trang chủ|Home' @ 127 2274
+[09:50:34] == Chuyển đổi
+[09:50:36] tap 'Chuyển đổi|Convert' @ 165 1182
+[09:50:42] shot 29-chuyen-doi
+[09:50:46] shot 30-chuyen-doi-2
+[09:50:55] tap 'Trang chủ|Home' @ 127 2274
+[09:50:56] == Dịch
+[09:50:58] tap 'Dịch|Translate' @ 415 1182
+[09:51:04] shot 31-dich
+[09:51:06] tap 'Chụp ảnh để dịch|Translate from camera' @ 268 911
+[09:51:16] shot 32-dich-camera
+[09:51:22] shot 33-dich-sau-camera
+[09:51:33] shot 34-dich-go
+[09:51:35] tap 'Tải về|Download' @ 269 1507
+[09:52:19] shot 35-dich-tai-goi
+[09:52:25] shot 36-dich-ket-qua
+[09:52:34] tap 'Trang chủ|Home' @ 127 2274
+[09:52:36] == Dịch tài liệu Word (gói tiếng Việt đã tải ở bước trên)
+[09:52:38] tap 'Dịch|Translate' @ 415 1182
+[09:52:42] tap 'Dịch tài liệu|Translate a document' @ 274 1146
+[09:52:47] shot 37-dich-tai-lieu
+[09:52:49] tap 'Từ thư viện|From library' @ 197 486
+[09:52:54] tap 'bao-cao.docx' @ 474 1380
+[09:52:59] shot 38-dich-tai-lieu-chon
+[09:53:02] tap 'Bắt đầu dịch|Start translating' @ 540 2226
+[09:53:08] shot 39-dich-tai-lieu-chay
+[09:53:33] shot 40-dich-tai-lieu-ket-qua
+[09:53:47] tap 'Trang chủ|Home' @ 127 2274
+[09:53:49] == Chuyển Word sang PDF
+[09:53:51] tap 'Chuyển đổi|Convert' @ 165 1182
+[09:53:54] tap 'Word sang PDF|Word to PDF' @ 697 2305
+[09:54:00] shot 41-chuyen-word-pdf
+[09:54:02] tap 'Từ thư viện|From library' @ 260 475
+[09:54:06] tap 'bao-cao.docx' @ 422 1201
+[09:54:10] tap 'Thêm|Add' @ 817 1390
+[09:54:16] shot 42-chuyen-word-pdf-chon
+[09:54:18] KHÔNG THẤY: Chuyển đổi|Convert
+[09:54:20] tap 'Chuyển đổi|Convert' @ 540 2226
+[09:54:40] shot 43-chuyen-word-pdf-ket-qua
+[09:54:55] tap 'Trang chủ|Home' @ 127 2274
+[09:54:57] == Quét
+[09:54:59] tap 'Quét tài liệu|Scan' @ 415 879
+[09:55:08] shot 44-quet
+[09:55:17] tap 'Trang chủ|Home' @ 127 2274
+[09:55:19] == chế độ tối + chữ lớn
+[09:55:25] shot 45-home-toi
+[09:55:27] tap 'Tài liệu|Documents' @ 403 2274
+[09:55:33] shot 46-thu-vien-toi
+[09:55:35] tap 'Trang chủ|Home' @ 127 2274
+[09:55:43] shot 47-home-chu-lon
+[09:55:45] tap 'Tài liệu|Documents' @ 402 2274
+[09:55:51] shot 48-thu-vien-chu-lon
+[09:55:53] tap 'Trang chủ|Home' @ 127 2274
+[09:55:54] == monkey
+Events injected: 4000
+:Sending rotation degree=0, persist=false
+:Dropped: keys=0 pointers=0 trackballs=0 flips=6 rotations=0
+## Network stats: elapsed time=169609ms (0ms mobile, 0ms wifi, 169609ms not connected)
+// Monkey finished
+[09:58:50] shot 49-sau-monkey
+[09:58:50] == nhật ký
+[09:58:50] crash lines: 43, error lines: 100
