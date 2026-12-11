@@ -92,6 +92,8 @@ home
 
 note "== Dịch"
 tap "Dịch|Translate" && shot dich 2
+# nút chụp ảnh để dịch: phải mở được camera, không văng app
+tap "Chụp ảnh để dịch|Translate from camera" && { shot dich-camera 4; back; sleep 1; shot dich-sau-camera 2; }
 dump; adb shell input tap 540 700; adb shell input text "Hello%sworld,%sthis%sis%sa%stest"; shot dich-go 3
 tap "Tải về|Download" && { sleep 40; shot dich-tai-goi 1; }
 shot dich-ket-qua 3

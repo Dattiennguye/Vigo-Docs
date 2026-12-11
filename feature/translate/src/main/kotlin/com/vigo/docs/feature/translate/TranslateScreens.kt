@@ -252,9 +252,16 @@ fun TranslateScreen(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         IconButton(onClick = { clipboard.getText()?.text?.let(viewModel::setInput) }) { Icon(Icons.Outlined.ContentPaste, stringResource(R.string.tr_paste)) }
                         IconButton(onClick = {
-                            val f = File(File(context.cacheDir, "camera").apply { mkdirs() }, "tr_${System.currentTimeMillis()}.jpg")
-                            val u = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", f)
-                            cameraUri = u.toString(); takePhoto.launch(u)
+                            // Không để app văng nếu máy không có ứng dụng camera / lỗi cấp quyền ghi ảnh
+                            try {
+                                val dir = File(context.cacheDir, "camera").apply { mkdirs() }
+                                dir.listFiles()?.forEach { it.delete() } // dọn ảnh chụp cũ
+                                val f = File(dir, "tr_${System.currentTimeMillis()}.jpg")
+                                val u = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", f)
+                                cameraUri = u.toString(); takePhoto.launch(u)
+                            } catch (e: Exception) {
+                                android.widget.Toast.makeText(context, R.string.tr_camera_unavailable, android.widget.Toast.LENGTH_LONG).show()
+                            }
                         }) { Icon(Icons.Outlined.CameraAlt, stringResource(R.string.tr_camera)) }
                         IconButton(onClick = { pickImage.launch("image/*") }) { Icon(Icons.Outlined.Image, stringResource(R.string.tr_from_image)) }
                         Spacer(Modifier.weight(1f))

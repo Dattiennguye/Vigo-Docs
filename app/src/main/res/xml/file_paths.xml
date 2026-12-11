@@ -4,4 +4,6 @@
     <files-path name="exports" path="exports/" />
     <files-path name="scans" path="scans/" />
     <files-path name="converted" path="converted/" />
+    <!-- ảnh chụp tạm từ camera (Dịch: chụp ảnh để dịch) -->
+    <cache-path name="camera" path="camera/" />
 </paths>

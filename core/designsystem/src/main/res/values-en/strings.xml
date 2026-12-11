@@ -508,4 +508,5 @@
     <string name="fmt_italic">Italic</string>
     <string name="fmt_title">Text format</string>
     <string name="fmt_pick_paragraph">Tap a paragraph to change its font, size and alignment</string>
+    <string name="tr_camera_unavailable">Couldn’t open the camera. Use “Translate text in an image” to pick an existing photo.</string>
 </resources>

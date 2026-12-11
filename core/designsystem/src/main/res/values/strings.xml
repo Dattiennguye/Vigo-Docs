@@ -508,4 +508,5 @@
     <string name="fmt_italic">Nghiêng</string>
     <string name="fmt_title">Định dạng chữ</string>
     <string name="fmt_pick_paragraph">Chạm vào một đoạn để chỉnh kiểu chữ, cỡ chữ, căn lề</string>
+    <string name="tr_camera_unavailable">Không mở được camera. Hãy dùng nút “Dịch chữ trong ảnh” để chọn ảnh có sẵn.</string>
 </resources>
